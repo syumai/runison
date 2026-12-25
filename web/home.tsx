@@ -3,23 +3,19 @@ import {
   Plus,
   Link2,
   ArrowRight,
-  History,
   Check,
-  ArrowUpRight,
   Users,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
 import { languages, type Language, validRoomId } from "../shared/languages.ts";
 import { Logo } from "./language.tsx";
-import { recent } from "./recent.ts";
 
 export function Home() {
   const [join, setJoin] = useState(false);
   const [language, choose] = useState<Language>("javascript");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [rooms, setRooms] = useState(recent);
   async function open(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -126,46 +122,20 @@ export function Home() {
           </button>
         </form>
       </section>
-      {rooms.length > 0 ? (
-        <section className="recent">
-          <h2>
-            <History />
-            Recent rooms
-            <button
-              onClick={() => {
-                localStorage.removeItem("runisonRecent");
-                setRooms([]);
-              }}
-            >
-              Clear history
-            </button>
-          </h2>
-          {rooms.map((r) => (
-            <a key={r.id} href={"/rooms/" + encodeURIComponent(r.id)}>
-              <Logo language={r.language} />
-              {languages[r.language].name}
-              <code>{r.id}</code>
-              <time>{new Date(r.time).toLocaleDateString()}</time>
-              <ArrowUpRight />
-            </a>
-          ))}
-        </section>
-      ) : (
-        <div className="features">
-          <span>
-            <Users />
-            Live collaboration
-          </span>
-          <span>
-            <Terminal />
-            Sandboxed execution
-          </span>
-          <span>
-            <ShieldCheck />
-            No sign-up required
-          </span>
-        </div>
-      )}
+      <div className="features">
+        <span>
+          <Users />
+          Live collaboration
+        </span>
+        <span>
+          <Terminal />
+          Sandboxed execution
+        </span>
+        <span>
+          <ShieldCheck />
+          No sign-up required
+        </span>
+      </div>
     </main>
   );
 }

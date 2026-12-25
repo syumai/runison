@@ -16,7 +16,6 @@ import type { RunResponse } from "../shared/run-types.ts";
 import { Logo } from "./language.tsx";
 import type { Preferences } from "./preferences.tsx";
 import { connect } from "./editor.ts";
-import { remember } from "./recent.ts";
 import "./room.css";
 
 type Snapshot = {
@@ -67,7 +66,6 @@ export default function Room({
       .then((res) => res.json())
       .then(({ language }) => {
         if (!isLanguage(language)) throw new Error();
-        remember(id, language);
         document.title = languages[language].name + " · " + id + " — Runison";
         setLanguage(language);
       })

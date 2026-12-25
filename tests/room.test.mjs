@@ -80,8 +80,10 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   await host.getByText("Connected").waitFor();
   assert.equal(await host.locator(".cm-content").innerText(), "print(13*17)");
   await host.getByRole("link", { name: "Runison" }).click();
+  await host.getByText("Create room").waitFor();
+  assert.equal(await host.getByText("Recent rooms").count(), 0);
   assert.equal(
-    await host.locator(".recent a").getAttribute("href"),
-    new URL(link).pathname,
+    await host.evaluate(() => localStorage.getItem("runisonRecent")),
+    null,
   );
 });
