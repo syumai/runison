@@ -9,12 +9,13 @@ export default defineConfig({
             {
               name: "vim",
               includeDependenciesRecursively: false,
-              test: /node_modules\/@replit\//,
+              test: /node_modules\/@replit\/codemirror-vim\//,
               priority: 2,
             },
             {
               name: "languages",
-              test: /node_modules\/@codemirror\/(lang-|legacy-modes)/,
+              includeDependenciesRecursively: false,
+              test: /node_modules\/(?:@codemirror\/(?:lang-|legacy-modes)|@lezer\/(?:javascript|python))/,
               priority: 2,
             },
             {

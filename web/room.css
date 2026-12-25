@@ -1,3 +1,23 @@
+.ide.dark {
+  --bg: #171922;
+  --surface: #1d202a;
+  --line: #313542;
+  --ink: #e6e8f0;
+  --muted: #b0b6c7;
+  --hover: #ffffff10;
+  --active-line: #252936;
+  --numbers: #8991a6;
+}
+.ide:not(.dark) {
+  --bg: #f7f8fa;
+  --hover: #14172a0c;
+  --active-line: #f5f6f9;
+  --numbers: #757b90;
+}
+.ide header,
+.ide .icon {
+  background: var(--bg);
+}
 .ide {
   --mono: "JetBrains Mono", monospace;
   display: flex;
@@ -7,7 +27,7 @@
   overflow: hidden;
 }
 .ide .nav {
-  height: 50px;
+  height: 44px;
   max-width: none;
   padding: 0 18px;
   gap: 16px;
@@ -78,17 +98,17 @@
   flex: none;
 }
 .filetab {
-  height: 43px;
+  height: 37px;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
 .filename {
-  padding: 0 22px;
+  padding: 0 18px;
   height: calc(100% + 1px);
   font-size: 13px;
   border-right: 1px solid var(--line);
-  border-top: 2px solid var(--primary);
+  border-top: 2px solid var(--muted);
   background: var(--surface);
   align-self: flex-start;
   gap: 9px;
@@ -104,9 +124,9 @@
   gap: 18px;
 }
 .actions button {
-  height: 31px;
+  height: 27px;
   gap: 7px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .actions svg.lucide,
 .outputbar svg.lucide {
@@ -114,7 +134,8 @@
   height: 15px;
 }
 .actions .primary {
-  padding: 0 13px;
+  padding: 0 12px;
+  border-radius: 6px;
 }
 .actions .primary svg.lucide {
   width: 13px;
@@ -143,24 +164,24 @@
 }
 .editor .cm-scroller {
   overflow: auto;
-  line-height: 1.65;
+  line-height: 1.5;
 }
 .editor .cm-gutters {
   border: none;
   justify-content: flex-end;
   background: var(--surface);
-  min-width: 50px;
-  color: var(--muted);
+  min-width: 60px;
+  color: var(--numbers);
 }
 .editor .cm-content {
-  padding: 24px 0;
+  padding: 20px 0;
 }
 .editor .cm-line {
-  padding: 0 14px;
+  padding: 0 6px;
 }
 .editor .cm-activeLine,
 .editor .cm-activeLineGutter {
-  background: var(--soft);
+  background-color: var(--active-line);
 }
 .editor .cm-ySelectionInfo {
   font-size: 12px;
@@ -222,7 +243,12 @@
   gap: 7px;
 }
 .outputbar .toggle {
-  font-weight: 600;
+  font-weight: 500;
+  text-transform: uppercase;
+  height: 34px;
+  border-bottom: 1px solid var(--muted);
+  letter-spacing: 0.03em;
+  font-size: 11px;
   color: var(--ink);
 }
 .outputbar small {
@@ -242,7 +268,7 @@
   overflow-wrap: anywhere;
   margin: 0;
   padding: 6px 24px 14px;
-  line-height: 1.65;
+  line-height: 1.5;
 }
 .empty {
   color: var(--muted);
@@ -251,9 +277,9 @@
   color: var(--danger);
 }
 .status {
-  height: 26px;
-  border-top: 1px solid var(--line);
+  height: 23px;
   background: var(--bg);
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 12px;
   padding: 0 18px;
@@ -274,9 +300,121 @@
   border-radius: 50%;
 }
 .status .online:first-child:before {
-  background: #15b47b;
+  background: #23b38b;
+}
+
+.filename code {
+  font: inherit;
+}
+.editor-tools {
+  display: flex;
+  gap: 3px;
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+}
+.editor-tools button {
+  width: 28px;
+  color: var(--muted);
+}
+.editor-tools button:hover,
+.ide .icon:hover {
+  background: var(--hover);
+}
+.editor-tools [aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.status button {
+  padding: 0 5px;
+  height: 100%;
+  font-weight: 400;
+}
+.status button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.editor .cm-activeLineGutter {
+  color: var(--ink);
+}
+.editor .cm-foldGutter .cm-gutterElement {
+  min-width: 18px;
+  cursor: pointer;
+  color: var(--muted);
+  font:
+    17px/19px "Inter Variable",
+    sans-serif;
+}
+.editor .cm-foldPlaceholder {
+  color: var(--primary);
+  background: var(--hover);
+  border: 0;
+}
+.editor .cm-minimap-gutter {
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+.editor .cm-scroller {
+  scrollbar-color: #8886 transparent;
+}
+.editor .cm-panels,
+.editor .cm-tooltip {
+  font:
+    12px "Inter Variable",
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  border-color: var(--line);
+}
+.editor .cm-panel.cm-search {
+  padding: 6px 24px 6px 12px;
+}
+.editor .cm-panel label {
+  font-weight: 400;
+}
+.editor .cm-panel button,
+.editor .cm-textfield {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--ink);
+  padding: 4px 6px;
+  font: inherit;
+}
+.editor .cm-panel button:hover {
+  background: var(--hover);
+}
+.editor .cm-textfield:focus {
+  outline: 1px solid var(--primary);
+}
+.editor .cm-panel.cm-search button[name="close"] {
+  top: 5px;
+  background: transparent;
+  border: 0;
+}
+@media (max-width: 899px) {
+  .map-toggle {
+    display: none;
+  }
 }
 @media (max-width: 650px) {
+  .editor-tools {
+    padding-right: 0;
+    border: 0;
+    gap: 0;
+  }
+  .editor-tools button {
+    width: 25px;
+  }
+  .editor .cm-foldGutter .cm-gutterElement {
+    min-width: 13px;
+  }
+  .editor .cm-panel.cm-search {
+    padding-left: 5px;
+  }
+  .editor .cm-textfield {
+    width: 105px;
+  }
+
   .ide .nav {
     height: 44px;
     gap: 9px;
@@ -299,7 +437,7 @@
   }
   .actions {
     padding-right: 9px;
-    gap: 12px;
+    gap: 7px;
   }
   .share span,
   .actions kbd,

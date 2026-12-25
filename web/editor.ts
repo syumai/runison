@@ -12,15 +12,30 @@ import { Compartment, EditorState, Prec } from "@codemirror/state";
 import {
   indentUnit,
   bracketMatching,
-  syntaxHighlighting,
-  defaultHighlightStyle,
+  foldGutter,
+  foldKeymap,
+  indentOnInput,
   StreamLanguage,
 } from "@codemirror/language";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { ruby } from "@codemirror/legacy-modes/mode/ruby";
 import { perl } from "@codemirror/legacy-modes/mode/perl";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { editorTheme } from "./editor-theme.ts";
+import { indentationMarkers } from "@replit/codemirror-indentation-markers";
+import { showMinimap } from "@replit/codemirror-minimap";
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+} from "@codemirror/autocomplete";
+import {
+  search,
+  searchKeymap,
+  openSearchPanel,
+  highlightSelectionMatches,
+  gotoLine,
+} from "@codemirror/search";
 
 import {
   yCollab,
@@ -57,6 +72,8 @@ export function connect(
   );
   const awareness = provider.awareness;
   const color = ["#335aff", "#c64b2a", "#0c9377", "#9b42ca"][doc.clientID % 4];
+  const minimap = new Compartment();
+  const wrap = new Compartment();
   const theme = new Compartment(),
     indent = new Compartment(),
     bindings = new Compartment(),
@@ -72,6 +89,23 @@ export function connect(
       indent.of([]),
       locked.of(EditorState.readOnly.of(true)),
       lineNumbers(),
+      foldGutter({ openText: "⌄", closedText: "›" }),
+      indentationMarkers({
+        colors: {
+          light: "#dedede",
+          dark: "#404040",
+          activeLight: "#a5a5a5",
+          activeDark: "#707070",
+        },
+      }),
+      indentOnInput(),
+      closeBrackets(),
+      autocompletion(),
+      search({ top: true }),
+      highlightSelectionMatches(),
+      EditorState.allowMultipleSelections.of(true),
+      minimap.of([]),
+      wrap.of([]),
       EditorView.updateListener.of(
         ({ view, state, selectionSet, docChanged, transactions }) => {
           const remote =
@@ -100,11 +134,16 @@ export function connect(
       highlightActiveLine(),
       highlightActiveLineGutter(),
       bracketMatching(),
-      syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       modes[language](),
       yCollab(text, awareness),
       Prec.high(keymap.of(yUndoManagerKeymap)),
-      keymap.of([...defaultKeymap, indentWithTab]),
+      keymap.of([
+        ...closeBracketsKeymap,
+        ...searchKeymap,
+        ...foldKeymap,
+        ...defaultKeymap,
+        indentWithTab,
+      ]),
       EditorView.contentAttributes.of({ "aria-label": "Code editor" }),
     ],
   });
@@ -141,7 +180,7 @@ export function connect(
       }
       view.dispatch({
         effects: [
-          theme.reconfigure(dark ? oneDark : []),
+          theme.reconfigure(editorTheme(dark)),
           indent.reconfigure([
             EditorState.tabSize.of(p.tabSize),
             indentUnit.of(" ".repeat(p.tabSize)),
@@ -157,6 +196,24 @@ export function connect(
       void import("@replit/codemirror-vim").then(({ vim }) => {
         if (!disposed && vimMode)
           view.dispatch({ effects: bindings.reconfigure(vim()) });
+      });
+    },
+    find: () => openSearchPanel(view),
+    goToLine: () => gotoLine(view),
+    layout(showMap: boolean, wrapLines: boolean) {
+      view.dispatch({
+        effects: [
+          minimap.reconfigure(
+            showMap
+              ? showMinimap.of({
+                  create: () => ({ dom: document.createElement("div") }),
+                  displayText: "characters",
+                  showOverlay: "mouse-over",
+                })
+              : [],
+          ),
+          wrap.reconfigure(wrapLines ? EditorView.lineWrapping : []),
+        ],
       });
     },
     read: () => view.state.doc.toString(),

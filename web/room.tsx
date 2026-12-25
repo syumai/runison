@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Play,
+  Search,
+  Map as MapIcon,
+  WrapText,
   Link2,
   ChevronDown,
   ChevronUp,
@@ -100,6 +103,8 @@ function Workspace({
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<ReturnType<typeof connect> | null>(null);
   const [position, setPosition] = useState("Ln 1, Col 1");
+  const [wrap, setWrap] = useState(() => localStorage.runisonWrap === "true");
+  const [map, setMap] = useState(() => localStorage.runisonMinimap !== "false");
   const [expanded, expand] = useState(false);
   const [synced, sync] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
@@ -127,6 +132,15 @@ function Workspace({
     () => editor.current?.configure(prefs, dark),
     [prefs, dark, id, language],
   );
+  useEffect(() => {
+    localStorage.runisonWrap = String(wrap);
+    localStorage.runisonMinimap = String(map);
+    const desktop = matchMedia("(min-width: 900px)");
+    const layout = () => editor.current?.layout(desktop.matches && map, wrap);
+    layout();
+    desktop.addEventListener("change", layout);
+    return () => desktop.removeEventListener("change", layout);
+  }, [map, wrap, id, language]);
   async function run() {
     if (running || !synced || !editor.current) return;
     const code = editor.current.read();
@@ -167,7 +181,22 @@ function Workspace({
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if (document.querySelector("dialog[open]")) return;
+      if (
+        document.querySelector("dialog[open]") ||
+        e.target instanceof HTMLInputElement
+      )
+        return;
+      if (e.altKey && e.code === "KeyZ") {
+        e.preventDefault();
+        setWrap((w) => !w);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === "f") {
+        e.preventDefault();
+        e.stopPropagation();
+        editor.current?.find();
+        return;
+      }
       if ((e.shiftKey || e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
         void run();
@@ -190,6 +219,32 @@ function Workspace({
           <code>main.{languages[language].extension}</code>
         </div>
         <div className="actions">
+          <div className="editor-tools">
+            <button
+              aria-label="Find and replace"
+              title="Find and replace (Ctrl / ⌘ F)"
+              onClick={() => editor.current?.find()}
+            >
+              <Search />
+            </button>
+            <button
+              aria-label="Word wrap"
+              title="Word wrap (Alt Z)"
+              aria-pressed={wrap}
+              onClick={() => setWrap(!wrap)}
+            >
+              <WrapText />
+            </button>
+            <button
+              className="map-toggle"
+              aria-label="Minimap"
+              title="Minimap"
+              aria-pressed={map}
+              onClick={() => setMap(!map)}
+            >
+              <MapIcon />
+            </button>
+          </div>
           <span className="people" title={people.join(", ")}>
             <Users />
             {people.length}
@@ -308,7 +363,9 @@ function Workspace({
         <span className={synced ? "online" : ""}>
           {synced ? "Connected" : "Connecting…"}
         </span>
-        <span>{position}</span>
+        <button title="Go to line" onClick={() => editor.current?.goToLine()}>
+          {position}
+        </button>
         {prefs.vimMode && <span>Vim</span>}
         <span className="width">Spaces: {prefs.tabSize}</span>
         <span>{languages[language].name}</span>

@@ -25,6 +25,7 @@ pnpm test
 
 - **New room** assigns a random ID and stores the selected language in the room's Durable Object. **Join room** accepts a link or an ID up to 20 characters. As in jssync, a previously unused custom ID opens a JavaScript room.
 - CodeMirror 6 synchronizes edits and cursors through Yjs over WebSockets. Open the profile button in the header to set your display name, tab width and Vim mode for all rooms in this browser. Collaborators see your name beside your cursor for about five seconds after each movement.
+- Use Ctrl/Cmd+F for find and replace, Alt+Z for word wrap, or click the line number in the status bar to jump to a line. The minimap appears on screens at least 900px wide. Wrap and minimap preferences are stored locally.
 - Shift+Enter or Ctrl/Cmd+Enter runs code. Ctrl/Cmd+Shift+C copies the last code and output together. Output opens automatically on each run. Click Output to collapse it or drag the divider to resize it.
 
 ## Deployment

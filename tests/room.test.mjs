@@ -112,3 +112,35 @@ test("personal preferences survive a new session with only local storage", async
   assert.equal(await reopened.getByLabel("Vim mode").isChecked(), true);
   assert.equal(await reopened.locator(".app.dark").count(), 1);
 });
+
+test("editor controls fold code, search it and retain layout preferences", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(7000);
+  await page.goto("http://localhost:8787/");
+  await page.getByText("Create room").click();
+  await page.getByText("Connected").waitFor();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(
+    "function greet() {\n  return 'hello';\n}\ngreet();",
+  );
+  await page
+    .locator('.cm-foldGutter [title="Fold line"]:visible')
+    .first()
+    .click();
+  await page.locator(".cm-foldPlaceholder").click();
+  await page.getByLabel("Find and replace").click();
+  await page.locator('input[name="search"]').fill("greet");
+  await page.keyboard.press("Enter");
+  await page.locator(".cm-searchMatch").first().waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".cm-minimap-gutter").waitFor();
+  await page.getByLabel("Minimap").click();
+  await page.getByLabel("Word wrap").click();
+  await page.reload();
+  await page.getByText("Connected").waitFor();
+  await page.locator(".cm-lineWrapping").waitFor();
+  assert.equal(await page.locator(".cm-minimap-gutter").count(), 0);
+});

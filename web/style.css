@@ -213,8 +213,8 @@ label {
   margin: 15px 0 26px;
 }
 .choices label,
-input:not([type="radio"]),
-select {
+form input:not([type="radio"]),
+form select {
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--surface);
@@ -292,8 +292,8 @@ form > .primary {
   width: 100%;
   font-size: 16px;
 }
-input:not([type="radio"]),
-select {
+form input:not([type="radio"]),
+form select {
   color: inherit;
   width: 100%;
   margin: 15px 0 26px;
