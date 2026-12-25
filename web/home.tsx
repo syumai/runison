@@ -3,7 +3,6 @@ import {
   Plus,
   Link2,
   ArrowRight,
-  Check,
   Users,
   ShieldCheck,
   Terminal,
@@ -85,10 +84,13 @@ export function Home() {
         </div>
         <form onSubmit={open}>
           {join ? (
-            <label>
+            <label className="field">
               Room link or ID
               <input
                 name="room"
+                aria-invalid={!!error}
+                aria-describedby={error ? "room-error" : undefined}
+                onChange={() => setError("")}
                 placeholder="Paste a room link or enter an ID"
                 required
                 autoFocus
@@ -109,13 +111,16 @@ export function Home() {
                     />
                     <Logo language={l} />
                     {languages[l].name}
-                    <span className="tick">{l === language && <Check />}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p id="room-error" role="alert">
+              {error}
+            </p>
+          )}
           <button className="primary" disabled={busy}>
             {busy ? "Creating…" : join ? "Join room" : "Create room"}
             <ArrowRight />

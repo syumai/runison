@@ -33,6 +33,8 @@ import {
   search,
   searchKeymap,
   openSearchPanel,
+  closeSearchPanel,
+  searchPanelOpen,
   highlightSelectionMatches,
   gotoLine,
 } from "@codemirror/search";
@@ -59,6 +61,7 @@ export function connect(
   onSync: (ready: boolean) => void,
   onPeople: (names: string[]) => void,
   onPosition: (position: string) => void,
+  onSearch: (open: boolean) => void,
 ) {
   const doc = new Doc();
   const text = doc.getText("codemirror");
@@ -102,6 +105,10 @@ export function connect(
       closeBrackets(),
       autocompletion(),
       search({ top: true }),
+      EditorView.updateListener.of(({ state, startState }) => {
+        if (searchPanelOpen(state) !== searchPanelOpen(startState))
+          onSearch(searchPanelOpen(state));
+      }),
       highlightSelectionMatches(),
       EditorState.allowMultipleSelections.of(true),
       minimap.of([]),
@@ -199,6 +206,12 @@ export function connect(
       });
     },
     find: () => openSearchPanel(view),
+    toggleSearch() {
+      if (searchPanelOpen(view.state)) {
+        closeSearchPanel(view);
+        view.focus();
+      } else openSearchPanel(view);
+    },
     goToLine: () => gotoLine(view),
     layout(showMap: boolean, wrapLines: boolean) {
       view.dispatch({

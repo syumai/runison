@@ -102,6 +102,7 @@ function Workspace({
 }) {
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<ReturnType<typeof connect> | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [position, setPosition] = useState("Ln 1, Col 1");
   const [wrap, setWrap] = useState(() => localStorage.runisonWrap === "true");
   // Older versions saved the default as "true" even without a user choice.
@@ -122,6 +123,7 @@ function Workspace({
       sync,
       setPeople,
       setPosition,
+      setSearchOpen,
     );
     editor.current = session;
     return () => {
@@ -223,7 +225,8 @@ function Workspace({
             <button
               aria-label="Find and replace"
               title="Find and replace (Ctrl / ⌘ F)"
-              onClick={() => editor.current?.find()}
+              aria-expanded={searchOpen}
+              onClick={() => editor.current?.toggleSearch()}
             >
               <Search />
             </button>

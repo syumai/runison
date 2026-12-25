@@ -4,9 +4,10 @@ import { Moon, Sun } from "lucide-react";
 import { defaults, PersonalSettings } from "./preferences.tsx";
 import { Home } from "./home.tsx";
 import "@fontsource-variable/inter/index.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource-variable/nunito/index.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
+import "./controls.css";
 
 const Room = lazy(() => import("./room.tsx"));
 const id = location.pathname.split("/")[2];

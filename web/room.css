@@ -320,7 +320,8 @@
 .ide .icon:hover {
   background: var(--hover);
 }
-.editor-tools [aria-pressed="true"] {
+.editor-tools [aria-pressed="true"],
+.editor-tools [aria-expanded="true"] {
   background: var(--hover);
   color: var(--ink);
 }
@@ -365,32 +366,6 @@
   background: var(--bg);
   border-color: var(--line);
 }
-.editor .cm-panel.cm-search {
-  padding: 6px 24px 6px 12px;
-}
-.editor .cm-panel label {
-  font-weight: 400;
-}
-.editor .cm-panel button,
-.editor .cm-textfield {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  color: var(--ink);
-  padding: 4px 6px;
-  font: inherit;
-}
-.editor .cm-panel button:hover {
-  background: var(--hover);
-}
-.editor .cm-textfield:focus {
-  outline: 1px solid var(--primary);
-}
-.editor .cm-panel.cm-search button[name="close"] {
-  top: 5px;
-  background: transparent;
-  border: 0;
-}
 @media (max-width: 899px) {
   .map-toggle {
     display: none;
@@ -408,13 +383,6 @@
   .editor .cm-foldGutter .cm-gutterElement {
     min-width: 13px;
   }
-  .editor .cm-panel.cm-search {
-    padding-left: 5px;
-  }
-  .editor .cm-textfield {
-    width: 105px;
-  }
-
   .ide .nav {
     height: 44px;
     gap: 9px;

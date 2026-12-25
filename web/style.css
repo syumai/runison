@@ -144,10 +144,10 @@ h1 {
 }
 em {
   font:
-    italic 1.16em/0.98 "Instrument Serif",
-    serif;
+    600 1.06em/1.04 "Nunito Variable",
+    sans-serif;
   color: var(--primary);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.055em;
 }
 .hero p {
   color: var(--muted);
@@ -192,7 +192,7 @@ em {
   height: 2px;
   background: currentColor;
 }
-form {
+.card form {
   padding: 26px 32px 32px;
 }
 fieldset,
@@ -203,7 +203,8 @@ legend {
   min-width: 0;
 }
 legend,
-label {
+.field,
+.check-row {
   font-weight: 580;
 }
 .choices {
@@ -212,11 +213,12 @@ label {
   gap: 14px;
   margin: 15px 0 26px;
 }
-.choices label,
-form input:not([type="radio"]),
-form select {
+.choices label {
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--control-radius);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
   background: var(--surface);
   display: flex;
   align-items: center;
@@ -235,33 +237,6 @@ form select {
   background: var(--soft);
   border-color: var(--primary);
   box-shadow: 0 0 0 0.6px var(--primary);
-}
-.choices input {
-  position: absolute;
-  opacity: 0;
-}
-.choices label:has(:focus-visible) {
-  outline: 3px solid #a7b4ff;
-  outline-offset: 2px;
-}
-.tick {
-  margin-left: auto;
-  width: 17px;
-  height: 17px;
-  border: 1.5px solid var(--line);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-.tick:not(:empty) {
-  background: #3959ff;
-  border: 0;
-  color: white;
-}
-.tick svg.lucide {
-  width: 12px;
-  height: 12px;
-  stroke-width: 3;
 }
 .logo {
   width: 29px;
@@ -287,19 +262,10 @@ form select {
   color: white;
   filter: brightness(1.08);
 }
-form > .primary {
+.card form > .primary {
   height: 52px;
   width: 100%;
   font-size: 16px;
-}
-form input:not([type="radio"]),
-form select {
-  color: inherit;
-  width: 100%;
-  margin: 15px 0 26px;
-  cursor: text;
-  font: inherit;
-  font-weight: 450;
 }
 .features {
   justify-content: center;
@@ -370,7 +336,7 @@ form select {
     height: 54px;
     font-size: 14px;
   }
-  form {
+  .card form {
     padding: 20px 16px;
   }
   .choices {
@@ -387,10 +353,6 @@ form select {
     width: 22px;
     height: 22px;
   }
-  .tick {
-    width: 14px;
-    height: 14px;
-  }
   .features {
     gap: 14px;
     flex-wrap: wrap;
@@ -399,36 +361,6 @@ form select {
   .features span {
     gap: 5px;
   }
-}
-dialog {
-  background: var(--surface);
-  color: inherit;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  width: min(400px, 95%);
-  padding: 0;
-}
-dialog::backdrop {
-  background: #14172a70;
-}
-dialog h2 {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 22px;
-}
-dialog input:not([type="checkbox"]),
-dialog select {
-  height: 42px;
-  margin: 8px 0 20px;
-}
-dialog input[type="checkbox"] {
-  height: auto;
-  width: auto;
-  display: inline;
-  margin: 0;
-}
-dialog .primary {
-  margin-top: 24px;
 }
 .account {
   gap: 7px;
@@ -452,20 +384,6 @@ dialog .primary {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-dialog h2 {
-  align-items: center;
-  margin-bottom: 8px;
-  letter-spacing: -0.04em;
-}
-dialog p {
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.6;
-  margin: 0 0 24px;
-}
-dialog select {
-  cursor: pointer;
 }
 @media (max-width: 650px) {
   .account .username,

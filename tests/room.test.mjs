@@ -131,11 +131,18 @@ test("editor controls fold code, search it and retain layout preferences", async
     .first()
     .click();
   await page.locator(".cm-foldPlaceholder").click();
-  await page.getByLabel("Find and replace").click();
+  const toggle = page.getByLabel("Find and replace");
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  await toggle.click();
+  assert.equal(await page.locator(".cm-search").count(), 0);
+  await page.keyboard.press("ControlOrMeta+f");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
   await page.locator('input[name="search"]').fill("greet");
   await page.keyboard.press("Enter");
   await page.locator(".cm-searchMatch").first().waitFor();
   await page.keyboard.press("Escape");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
   const minimap = page.locator(".cm-minimap-gutter");
   assert.equal(await minimap.count(), 0);
   await page.getByLabel("Minimap").click();

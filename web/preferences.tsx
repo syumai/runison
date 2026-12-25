@@ -70,7 +70,7 @@ export function PersonalSettings({
             Saved in this browser for all rooms. Other people can see your
             display name.
           </p>
-          <label>
+          <label className="field">
             Display name
             <input
               name="name"
@@ -79,17 +79,20 @@ export function PersonalSettings({
               required
             />
           </label>
-          <label>
+          <label className="field">
             Tab width
-            <select name="width" defaultValue={prefs.tabSize}>
-              {[2, 4, 8].map((n) => (
-                <option key={n} value={n}>
-                  {n} spaces
-                </option>
-              ))}
-            </select>
+            <span className="select-wrap">
+              <select name="width" defaultValue={prefs.tabSize}>
+                {[2, 4, 8].map((n) => (
+                  <option key={n} value={n}>
+                    {n} spaces
+                  </option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden="true" />
+            </span>
           </label>
-          <label>
+          <label className="check-row">
             <input type="checkbox" name="vim" defaultChecked={prefs.vimMode} />{" "}
             Vim mode
           </label>
