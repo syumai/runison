@@ -25,7 +25,6 @@ type Snapshot = {
   code: string;
   output: string;
   failed: boolean;
-  duration?: number;
 };
 async function execute(roomId: string, code: string): Promise<Snapshot> {
   const response = await fetch("/api/run", {
@@ -36,8 +35,7 @@ async function execute(roomId: string, code: string): Promise<Snapshot> {
   });
   if (!response.ok)
     throw new Error((await response.json()).error || "Execution failed");
-  const { stdout, stderr, results, error, durationMs }: RunResponse =
-    await response.json();
+  const { stdout, stderr, results, error }: RunResponse = await response.json();
   return {
     code,
     output: [
@@ -49,7 +47,6 @@ async function execute(roomId: string, code: string): Promise<Snapshot> {
         : []),
     ].join("\n"),
     failed: !!error,
-    duration: durationMs,
   };
 }
 
@@ -321,13 +318,7 @@ function Workspace({
               <Terminal />
               Output
             </button>
-            <small>
-              {running
-                ? "Running…"
-                : result?.duration !== undefined
-                  ? result.duration + " ms"
-                  : ""}
-            </small>
+            <span role="status">{running ? "Running…" : ""}</span>
             <button
               onClick={() => copy("run")}
               title="Copy code and output (Ctrl+Shift+C)"

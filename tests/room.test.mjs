@@ -68,6 +68,10 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   assert.equal(await host.locator("pre").isVisible(), false);
   await host.keyboard.press("Shift+Enter");
   await host.locator("pre").getByText("221", { exact: true }).waitFor();
+  assert.doesNotMatch(
+    await host.locator(".outputbar").innerText(),
+    /\d+\s*ms\b/i,
+  );
   await host.getByText("Copy run").click();
   await host.locator(".outputbar").getByText("Copied").waitFor();
   assert.match(

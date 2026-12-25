@@ -249,7 +249,7 @@
   font-size: 11px;
   color: var(--ink);
 }
-.outputbar small {
+.outputbar [role="status"] {
   margin-right: auto;
   color: var(--muted);
   font-size: 12px;
