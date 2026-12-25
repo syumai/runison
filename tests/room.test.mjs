@@ -87,3 +87,28 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
     null,
   );
 });
+
+test("personal preferences survive a new session with only local storage", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const url = "http://localhost:8787/";
+  await page.goto(url);
+  await page.getByRole("button", { name: "Personal settings" }).click();
+  await page.getByLabel("Display name").fill("Rin");
+  await page.getByLabel("Tab width").selectOption("8");
+  await page.getByLabel("Vim mode").check();
+  await page.getByText("Save settings").click();
+  await page.getByLabel("Toggle theme").click();
+  const { origins } = await page.context().storageState();
+  await page.close();
+  const reopened = await browser.newPage({
+    storageState: { cookies: [], origins },
+  });
+  await reopened.goto(url);
+  await reopened.getByRole("button", { name: "Personal settings" }).click();
+  assert.equal(await reopened.getByLabel("Display name").inputValue(), "Rin");
+  assert.equal(await reopened.getByLabel("Tab width").inputValue(), "8");
+  assert.equal(await reopened.getByLabel("Vim mode").isChecked(), true);
+  assert.equal(await reopened.locator(".app.dark").count(), 1);
+});

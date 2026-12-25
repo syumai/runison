@@ -7,10 +7,9 @@ export function defaults(): Preferences {
     options = JSON.parse(localStorage["jsplayground-options"] || "{}");
   } catch {}
   return {
-    name:
-      localStorage["jsplayground-username"] ||
-      (sessionStorage.runisonGuest ??=
-        "Guest " + Math.floor(100 + Math.random() * 900)),
+    name: (localStorage["jsplayground-username"] ||=
+      sessionStorage.runisonGuest ||
+      "Guest " + Math.floor(100 + Math.random() * 900)),
     tabSize: [2, 4, 8].includes(options?.tabSize) ? options.tabSize : 2,
     vimMode: !!options?.vimMode,
   };
