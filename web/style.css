@@ -78,7 +78,6 @@ header {
 .features span,
 .recent h2,
 .recent a,
-.bar,
 .filename,
 .outputbar,
 .actions,
@@ -163,8 +162,7 @@ em {
   width: 46%;
   margin-right: -1%;
 }
-.card,
-.panel {
+.card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -435,5 +433,85 @@ time {
   .recent code {
     margin-left: auto;
     font-size: 11px;
+  }
+}
+dialog {
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  width: min(400px, 95%);
+  padding: 0;
+}
+dialog::backdrop {
+  background: #14172a70;
+}
+dialog h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 22px;
+}
+dialog input:not([type="checkbox"]),
+dialog select {
+  height: 42px;
+  margin: 8px 0 20px;
+}
+dialog input[type="checkbox"] {
+  height: auto;
+  width: auto;
+  display: inline;
+  margin: 0;
+}
+dialog .primary {
+  margin-top: 24px;
+}
+.account {
+  gap: 7px;
+  font-size: 13px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--primary);
+  border: 1px solid var(--line);
+}
+.account > svg.lucide {
+  width: 14px;
+}
+.username {
+  max-width: 12ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+dialog h2 {
+  align-items: center;
+  margin-bottom: 8px;
+  letter-spacing: -0.04em;
+}
+dialog p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0 0 24px;
+}
+dialog select {
+  cursor: pointer;
+}
+@media (max-width: 650px) {
+  .account .username,
+  .account > svg.lucide {
+    display: none;
+  }
+  .tools {
+    gap: 12px;
+  }
+  .github {
+    font-size: 0;
+    gap: 0;
   }
 }

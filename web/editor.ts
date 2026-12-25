@@ -1,3 +1,4 @@
+import type { Preferences } from "./preferences.tsx";
 import {
   EditorView,
   keymap,
@@ -21,7 +22,11 @@ import { ruby } from "@codemirror/legacy-modes/mode/ruby";
 import { perl } from "@codemirror/legacy-modes/mode/perl";
 import { oneDark } from "@codemirror/theme-one-dark";
 
-import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
+import {
+  yCollab,
+  ySyncAnnotation,
+  yUndoManagerKeymap,
+} from "y-codemirror.next";
 import { WebsocketProvider } from "y-websocket";
 import { Doc } from "yjs";
 import type { Language } from "../shared/languages.ts";
@@ -32,26 +37,13 @@ const modes = {
   ruby: () => StreamLanguage.define(ruby),
   perl: () => StreamLanguage.define(perl),
 };
-export type Preferences = { name: string; tabSize: number; vimMode: boolean };
-export function defaults(): Preferences {
-  let options;
-  try {
-    options = JSON.parse(localStorage["jsplayground-options"] || "{}");
-  } catch {}
-  return {
-    name:
-      localStorage["jsplayground-username"] ||
-      "Guest " + Math.floor(100 + Math.random() * 900),
-    tabSize: [2, 4, 8].includes(options?.tabSize) ? options.tabSize : 2,
-    vimMode: !!options?.vimMode,
-  };
-}
 export function connect(
   parent: HTMLElement,
   id: string,
   language: Language,
   onSync: (ready: boolean) => void,
   onPeople: (names: string[]) => void,
+  onPosition: (position: string) => void,
 ) {
   const doc = new Doc();
   const text = doc.getText("codemirror");
@@ -69,6 +61,9 @@ export function connect(
     indent = new Compartment(),
     bindings = new Compartment(),
     locked = new Compartment();
+  // Relative Yjs positions can stay unchanged when typing at the end of
+  // a line. Track the rendered caret too, without sending typing events.
+  const positions = new WeakMap<Element, number>();
   const view = new EditorView({
     parent,
     extensions: [
@@ -77,6 +72,30 @@ export function connect(
       indent.of([]),
       locked.of(EditorState.readOnly.of(true)),
       lineNumbers(),
+      EditorView.updateListener.of(
+        ({ view, state, selectionSet, docChanged, transactions }) => {
+          const remote =
+            !docChanged ||
+            transactions.some((t) => t.annotation(ySyncAnnotation));
+          for (const caret of view.contentDOM.querySelectorAll(
+            ".cm-ySelectionCaret",
+          )) {
+            const pos = view.posAtDOM(caret);
+            if (remote && positions.get(caret) !== pos) {
+              const label = caret.querySelector(".cm-ySelectionInfo");
+              for (const animation of label?.getAnimations() ?? []) {
+                animation.currentTime = 0;
+                animation.play();
+              }
+            }
+            positions.set(caret, pos);
+          }
+          if (!selectionSet && !docChanged) return;
+          const head = state.selection.main.head;
+          const line = state.doc.lineAt(head);
+          onPosition("Ln " + line.number + ", Col " + (head - line.from + 1));
+        },
+      ),
       drawSelection(),
       highlightActiveLine(),
       highlightActiveLineGutter(),
@@ -113,7 +132,13 @@ export function connect(
   let vimMode = false;
   return {
     configure(p: Preferences, dark: boolean) {
-      awareness.setLocalStateField("user", { name: p.name, color });
+      const previous = awareness.getLocalState();
+      if (previous?.user?.name !== p.name) {
+        // The provider reuses widgets with the same color. Remove the old
+        // cursor before publishing a new display name.
+        if (previous?.cursor) awareness.setLocalStateField("cursor", null);
+        awareness.setLocalState({ ...previous, user: { name: p.name, color } });
+      }
       view.dispatch({
         effects: [
           theme.reconfigure(dark ? oneDark : []),

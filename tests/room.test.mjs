@@ -24,16 +24,47 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   assert.equal(link, host.url());
 
   await guest.goto(url);
+  await guest.getByRole("button", { name: "Personal settings" }).click();
+  await guest.getByLabel("Display name").fill("Alex");
+  await guest.getByLabel("Tab width").selectOption("4");
+  await guest.getByText("Save settings").click();
   await guest.getByText("Join room").click();
   await guest.getByLabel("Room link or ID").fill(link);
-  await guest.locator("form button").click();
+  await guest.locator("main form button").click();
   await guest.getByText("Connected").waitFor();
   await host.locator(".people").getByText("2").waitFor();
+  assert.equal(await guest.locator(".username").textContent(), "Alex");
+  assert.equal(await guest.locator(".width").textContent(), "Spaces: 4");
+  assert.equal(await host.locator(".width").textContent(), "Spaces: 2");
   await guest.locator(".cm-content").click();
   await guest.keyboard.press("ControlOrMeta+a");
   await guest.keyboard.insertText("print(13*17)");
   // Remote cursor widgets also add text inside the CodeMirror document.
   await host.locator(".cm-content").getByText("13", { exact: true }).waitFor();
+  const name = host.locator(".cm-ySelectionInfo");
+  assert.equal(await name.textContent(), "Alex");
+  assert.equal(
+    await name.evaluate((el) => getComputedStyle(el).fontFamily),
+    await host
+      .locator(".cm-scroller")
+      .evaluate((el) => getComputedStyle(el).fontFamily),
+  );
+  await name.evaluate((el) =>
+    el.getAnimations().forEach((anim) => anim.finish()),
+  );
+  await guest.keyboard.insertText(" ");
+  await host.waitForFunction(
+    () =>
+      getComputedStyle(document.querySelector(".cm-ySelectionInfo")).opacity ===
+      "1",
+  );
+  await guest.keyboard.press("Backspace");
+  await host.waitForFunction(() =>
+    document
+      .querySelector(".cm-line")
+      ?.textContent?.startsWith("print(13*17)\u2060"),
+  );
+  assert.equal(await host.locator("pre").isVisible(), false);
   await host.keyboard.press("Shift+Enter");
   await host.locator("pre").getByText("221", { exact: true }).waitFor();
   await host.getByText("Copy run").click();
@@ -42,6 +73,8 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
     await host.evaluate(() => navigator.clipboard.readText()),
     /print\(13\*17\)[\s\S]+221$/,
   );
+  await host.getByRole("button", { name: "Output", exact: true }).click();
+  assert.equal(await host.locator("pre").isVisible(), false);
   await guest.close();
   await host.reload();
   await host.getByText("Connected").waitFor();

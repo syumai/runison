@@ -1,20 +1,21 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Play,
   Link2,
-  Settings2,
+  ChevronDown,
+  ChevronUp,
   Users,
   Trash2,
   Copy,
   Terminal,
   Check,
-  X,
   GripHorizontal,
 } from "lucide-react";
 import { isLanguage, languages, type Language } from "../shared/languages.ts";
 import type { RunResponse } from "../shared/run-types.ts";
 import { Logo } from "./language.tsx";
-import { connect, defaults } from "./editor.ts";
+import type { Preferences } from "./preferences.tsx";
+import { connect } from "./editor.ts";
 import { remember } from "./recent.ts";
 import "./room.css";
 
@@ -50,7 +51,15 @@ async function execute(roomId: string, code: string): Promise<Snapshot> {
   };
 }
 
-export default function Room({ id, dark }: { id: string; dark: boolean }) {
+export default function Room({
+  id,
+  dark,
+  prefs,
+}: {
+  id: string;
+  dark: boolean;
+  prefs: Preferences;
+}) {
   const [language, setLanguage] = useState<Language>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -76,31 +85,40 @@ export default function Room({ id, dark }: { id: string; dark: boolean }) {
         )}
       </main>
     );
-  return <Workspace id={id} language={language} dark={dark} />;
+  return <Workspace id={id} language={language} dark={dark} prefs={prefs} />;
 }
 
 function Workspace({
   id,
   language,
   dark,
+  prefs,
 }: {
+  prefs: Preferences;
   id: string;
   language: Language;
   dark: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<ReturnType<typeof connect> | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [prefs, setPrefs] = useState(defaults);
+  const [position, setPosition] = useState("Ln 1, Col 1");
+  const [expanded, expand] = useState(false);
   const [synced, sync] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Snapshot>();
   const [feedback, setFeedback] = useState("");
-  const [height, setHeight] = useState(220);
+  const [height, setHeight] = useState(170);
   const timer = useRef<number>(0);
   useEffect(() => {
-    const session = connect(host.current!, id, language, sync, setPeople);
+    const session = connect(
+      host.current!,
+      id,
+      language,
+      sync,
+      setPeople,
+      setPosition,
+    );
     editor.current = session;
     return () => {
       session.destroy();
@@ -114,6 +132,7 @@ function Workspace({
   async function run() {
     if (running || !synced || !editor.current) return;
     const code = editor.current.read();
+    expand(true);
     setRunning(true);
     try {
       setResult(await execute(id, code));
@@ -150,7 +169,7 @@ function Workspace({
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if (dialog.current?.open) return;
+      if (document.querySelector("dialog[open]")) return;
       if ((e.shiftKey || e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
         void run();
@@ -163,28 +182,14 @@ function Workspace({
     window.addEventListener("keydown", shortcut, true);
     return () => window.removeEventListener("keydown", shortcut, true);
   });
-  function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const name = String(data.get("name")).trim() || prefs.name;
-    const options = {
-      vimMode: data.has("vim"),
-      tabSize: Number(data.get("width")),
-    };
-    localStorage["jsplayground-username"] = name;
-    localStorage["jsplayground-options"] = JSON.stringify(options);
-    setPrefs({ name, ...options });
-    dialog.current?.close();
-  }
   const resize = (value: number) =>
     setHeight(Math.max(90, Math.min(window.innerHeight * 0.55, value)));
   return (
     <main className="workspace">
-      <div className="bar">
+      <div className="filetab">
         <div className="filename">
           <Logo language={language} />
-          <b>{languages[language].name}</b>
-          <code>{id}</code>
+          <code>main.{languages[language].extension}</code>
         </div>
         <div className="actions">
           <span className="people" title={people.join(", ")}>
@@ -192,16 +197,10 @@ function Workspace({
             {people.length}
           </span>
           <button
-            className="icon"
-            aria-label="Settings"
-            onClick={() => {
-              dialog.current?.querySelector("form")?.reset();
-              dialog.current?.showModal();
-            }}
+            className="share"
+            title="Share room"
+            onClick={() => copy("link")}
           >
-            <Settings2 />
-          </button>
-          <button className="share" onClick={() => copy("link")}>
             {feedback === "link" ? (
               <>
                 <Check />
@@ -210,7 +209,7 @@ function Workspace({
             ) : (
               <>
                 <Link2 />
-                Share room
+                <span>Share room</span>
               </>
             )}
           </button>
@@ -226,37 +225,43 @@ function Workspace({
         </div>
       </div>
       <section className="panel">
-        <div className="filetab">
-          <code>main.{languages[language].extension}</code>
-          <span className={synced ? "online" : ""}>
-            {synced ? "Connected" : "Connecting…"}
-          </span>
-        </div>
         <div className="editor" ref={host} />
-        <div
-          className="grip"
-          role="separator"
-          aria-label="Resize output"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowUp") resize(height + 20);
-            if (e.key === "ArrowDown") resize(height - 20);
-          }}
-          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-          onPointerMove={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId))
-              resize(
-                e.currentTarget.parentElement!.getBoundingClientRect().bottom -
-                  e.clientY,
-              );
-          }}
-        >
-          <GripHorizontal />
-        </div>
-        <div className="output" style={{ height }}>
+        {expanded && (
+          <div
+            className="grip"
+            role="separator"
+            aria-label="Resize output"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp") resize(height + 20);
+              if (e.key === "ArrowDown") resize(height - 20);
+            }}
+            onPointerDown={(e) =>
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId))
+                resize(
+                  e.currentTarget.parentElement!.getBoundingClientRect()
+                    .bottom - e.clientY,
+                );
+            }}
+          >
+            <GripHorizontal />
+          </div>
+        )}
+        <div className="output" style={{ height: expanded ? height : 38 }}>
           <div className="outputbar">
-            <Terminal />
-            Output
+            <button
+              className="toggle"
+              aria-expanded={expanded}
+              aria-controls="output"
+              onClick={() => expand(!expanded)}
+            >
+              {expanded ? <ChevronDown /> : <ChevronUp />}
+              <Terminal />
+              Output
+            </button>
             <small>
               {running
                 ? "Running…"
@@ -288,6 +293,8 @@ function Workspace({
             </button>
           </div>
           <pre
+            id="output"
+            hidden={!expanded}
             aria-live="polite"
             className={result?.failed ? "failed" : !result ? "empty" : ""}
           >
@@ -299,45 +306,16 @@ function Workspace({
           </pre>
         </div>
       </section>
+      <footer className="status">
+        <span className={synced ? "online" : ""}>
+          {synced ? "Connected" : "Connecting…"}
+        </span>
+        <span>{position}</span>
+        {prefs.vimMode && <span>Vim</span>}
+        <span className="width">Spaces: {prefs.tabSize}</span>
+        <span>{languages[language].name}</span>
+      </footer>
       {feedback === "failed" && <span role="alert">Clipboard unavailable</span>}
-      <dialog ref={dialog}>
-        <form onSubmit={save}>
-          <h2>
-            Settings
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => dialog.current?.close()}
-            >
-              <X />
-            </button>
-          </h2>
-          <label>
-            Display name
-            <input
-              name="name"
-              defaultValue={prefs.name}
-              maxLength={32}
-              required
-            />
-          </label>
-          <label>
-            Tab width
-            <select name="width" defaultValue={prefs.tabSize}>
-              {[2, 4, 8].map((n) => (
-                <option key={n} value={n}>
-                  {n} spaces
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <input type="checkbox" name="vim" defaultChecked={prefs.vimMode} />{" "}
-            Vim mode
-          </label>
-          <button className="primary">Save settings</button>
-        </form>
-      </dialog>
     </main>
   );
 }

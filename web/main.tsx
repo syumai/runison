@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { defaults, PersonalSettings } from "./preferences.tsx";
 import { Home } from "./home.tsx";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
@@ -10,15 +11,22 @@ import "./style.css";
 const Room = lazy(() => import("./room.tsx"));
 const id = location.pathname.split("/")[2];
 function App() {
+  const [prefs, setPrefs] = useState(defaults);
   const [dark, setDark] = useState(() => localStorage.theme === "dark");
   return (
-    <div className={dark ? "app dark" : "app"}>
+    <div className={"app" + (dark ? " dark" : "") + (id ? " ide" : "")}>
       <header>
         <div className="nav">
           <a className="brand" href="/">
             <img width="35" src="/mark.svg" alt="" />
             Runison
           </a>
+          {id && (
+            <div className="room-id">
+              <span>/</span>
+              <code>{decodeURIComponent(id)}</code>
+            </div>
+          )}
           <div className="tools">
             <a
               href="https://github.com/syumai/runison"
@@ -42,12 +50,13 @@ function App() {
             >
               {dark ? <Sun /> : <Moon />}
             </button>
+            <PersonalSettings prefs={prefs} setPrefs={setPrefs} />
           </div>
         </div>
       </header>
       {id ? (
         <Suspense fallback={<main>Opening room…</main>}>
-          <Room id={decodeURIComponent(id)} dark={dark} />
+          <Room id={decodeURIComponent(id)} dark={dark} prefs={prefs} />
         </Suspense>
       ) : (
         <Home />
