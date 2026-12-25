@@ -1,30 +1,5 @@
-# jssync sandbox runtime
+# Runison runtimes
 
-This directory deploys the private JavaScript runtime Worker
-`jssync-sandbox-javascript`, built with
-[`@sandbox-workers/javascript`](https://github.com/syumai/sandbox-workers).
-It runs user-submitted JavaScript in a fuel-metered SpiderMonkey Wasm
-instance, in stateless (`--stateless`-equivalent, no persistent code
-context, no `/workspace`) execution mode only.
+Each entry point exports one stateless sandbox-workers runtime. The four Wrangler configs disable public URLs. The gateway accesses them through the JAVASCRIPT, PYTHON, RUBY and PERL Service Bindings in the root wrangler.toml.
 
-This Worker has no public route. The main jssync Worker calls it through a
-Service Binding (`JAVASCRIPT`), configured in the root `wrangler.toml`.
-
-## Deploy
-
-```bash
-cd sandbox
-pnpm install
-pnpm run deploy
-```
-
-This Worker must be deployed **before** the main jssync Worker, since the
-main Worker's `wrangler.toml` binds it as the `JAVASCRIPT` Service Binding
-and deployment will fail if `jssync-sandbox-javascript` does not exist yet.
-
-## License
-
-Before redistributing this Worker or its bundled output, review
-`node_modules/@sandbox-workers/javascript/LICENSE` and
-`node_modules/@sandbox-workers/javascript/THIRD_PARTY_NOTICES.md` for the
-license terms of the bundled SpiderMonkey Wasm engine and its dependencies.
+Run `pnpm install` from the repository root. Use `pnpm dev` to start all five Workers together. To inspect runtime bundles, use `pnpm sandbox:dry-run`. Deploy the runtimes with `pnpm sandbox:deploy` before deploying the gateway. If you rename a runtime, change its service name in the gateway configuration too.

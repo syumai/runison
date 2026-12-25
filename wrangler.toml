@@ -1,3 +1,4 @@
+# Retain the deployed Worker name to preserve its Durable Object namespace.
 name = "jssync"
 main = "src/worker.ts"
 compatibility_date = "2024-12-18"
@@ -7,7 +8,8 @@ preview_urls = false
 
 # Served on the custom domain only; the workers.dev subdomain is disabled.
 routes = [
-  { pattern = "jssync.syumai.dev", custom_domain = true }
+  { pattern = "jssync.syumai.dev", custom_domain = true },
+  { pattern = "runison.syumai.dev", custom_domain = true }
 ]
 
 # Development configuration
@@ -16,13 +18,13 @@ ENVIRONMENT = "development"
 
 # Static assets configuration
 [assets]
-directory = "./public"
+directory = "./dist"
 binding = "ASSETS"
 
 # Durable Objects bindings
 [durable_objects]
 bindings = [
-  { name = "JSSYNC_ROOMS", class_name = "JSSyncDurableObject" }
+  { name = "ROOMS", class_name = "JSSyncDurableObject" }
 ]
 
 # Durable Objects migrations
@@ -30,11 +32,23 @@ bindings = [
 tag = "v1"
 new_sqlite_classes = ["JSSyncDurableObject"]
 
-# JavaScript sandbox runtime Worker (see sandbox/)
 [[services]]
 binding = "JAVASCRIPT"
-service = "jssync-sandbox-javascript"
+service = "runison-sandbox-javascript"
+
+[[services]]
+binding = "PYTHON"
+service = "runison-sandbox-python"
+
+[[services]]
+binding = "RUBY"
+service = "runison-sandbox-ruby"
+
+[[services]]
+binding = "PERL"
+service = "runison-sandbox-perl"
 
 # Build configuration
 [build]
 command = "pnpm run build"
+watch_dir = ["src", "web", "public", "shared", "index.html"]

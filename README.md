@@ -1,108 +1,49 @@
-# jssync
+# Runison
 
-A collaborative real-time JavaScript Playground. Allows multiple users to simultaneously edit and run JavaScript code in shared rooms using Yjs for real-time collaboration.
+Runison is a collaborative code playground for JavaScript, Python, Ruby and Perl. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
 
-## Demo
+## Local development
 
-https://jssync.syumai.dev/
+Use Node.js 24 or newer and pnpm 12. The workspace installs the web app and all four runtime Workers together.
 
-### Features
-
-```console
-# Open room
-https://jssync.syumai.dev/rooms/:roomId
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-* JavaScript code execution in a server-side sandbox ([sandbox-workers](https://github.com/syumai/sandbox-workers), SpiderMonkey Wasm on Cloudflare Workers)
-* Real-time collaborative editing with multiple cursors
-* Vim mode and tab width options
+Open http://localhost:8787. Wrangler builds the React app with Vite, watches the sources, and runs the Hono gateway and four private runtime Workers locally. For a production frontend build, run `pnpm build`.
 
-## Usage
+Run these checks in a second terminal with the local server running.
 
-```bash
-# Install dependencies (uses pnpm)
-pnpm install
-
-# Start the development server (Cloudflare Workers with Wrangler)
-pnpm cf:dev
-# Application runs on http://localhost:8787 by default
+```sh
+pnpm check
+pnpm exec playwright install chromium
+pnpm test
 ```
 
-### Deploy
+## Rooms
 
-The sandbox runtime Worker must be deployed before the main jssync Worker,
-since the main Worker's `wrangler.toml` binds it as the `JAVASCRIPT` Service
-Binding:
+- **New room** assigns a random ID and stores the selected language in the room's Durable Object. **Join room** accepts a link or an ID up to 20 characters. As in jssync, a previously unused custom ID opens a JavaScript room.
+- CodeMirror 6 synchronizes edits and cursors through Yjs over WebSockets. Settings include a display name, tab width and Vim mode.
+- Shift+Enter or Ctrl/Cmd+Enter runs code. Ctrl/Cmd+Shift+C copies the last code and output together. Drag the divider to resize the output.
+- The browser stores the five most recent links locally. Clearing history leaves the rooms intact.
 
-```bash
-cd sandbox && pnpm install && cd ..
+## Deployment
+
+Use a Cloudflare account with Workers Paid and configure the domains in wrangler.toml for your account. The [private runtime Workers](sandbox/README.md) must exist before deploying the gateway.
+
+```sh
+pnpm sandbox:dry-run
+pnpm exec wrangler deploy --dry-run
 pnpm sandbox:deploy
 pnpm cf:deploy
 ```
 
-### Development Commands
+The existing deployment keeps its internal Worker name `jssync`, Durable Object class `JSSyncDurableObject`, and original custom domain. Both configured domains serve the same room namespace. Changing the Worker name requires a separate Durable Object migration. Existing documents without language metadata open as JavaScript, including intentionally empty documents.
 
-```bash
-# Build frontend for production
-pnpm build
+## Source layout
 
-# Build frontend for development with watch mode
-pnpm dev
-
-# Serve frontend with webpack dev server
-pnpm serve
-
-# Deploy to Cloudflare Workers
-pnpm cf:deploy
-# This runs: pnpm build && wrangler deploy
-
-# Check TypeScript compilation
-pnpm exec tsc --noEmit -p tsconfig.worker.json   # Worker
-pnpm exec tsc --noEmit -p tsconfig.client.json   # Client-side
-```
-
-## Tech Stack
-
-### Backend
-* **Runtime**: Cloudflare Workers
-* **Framework**: Hono with HTML templating
-* **Real-time**: Yjs with [y-durableobjects](https://github.com/napolab/y-durableobjects)
-* **Persistence**: Cloudflare Durable Objects
-* **Language**: TypeScript with ES modules
-
-### Frontend
-* **Editor**: CodeMirror with y-codemirror for Yjs integration
-* **JS Execution**: `POST /api/run` to the Worker, which calls the private `jssync-sandbox-javascript` runtime Worker via a Service Binding
-* **Real-time**: Yjs client libraries (yjs, y-protocols, lib0)
-* **Build**: Webpack 5 with TypeScript and Babel loaders
-* **Language**: TypeScript
-
-### Development
-* **Package Manager**: pnpm
-* **Deployment**: Cloudflare Workers with Wrangler
-* **TypeScript**: Strict mode, separate worker/client configurations
-
-## Architecture
-
-The application runs entirely on Cloudflare Workers with Durable Objects:
-
-1. **Hono HTTP Server**: HTTP server with HTML template rendering and static asset serving
-2. **Durable Objects**: Real-time collaborative editing using y-durableobjects with persistent room state
-3. **Sandbox runtime Worker** (`sandbox/`): private `@sandbox-workers/javascript` Worker that executes user code in a fuel-metered Wasm SpiderMonkey instance
-
-Collaborative editing is powered by Yjs for conflict-free replicated data types (CRDTs), providing superior real-time collaboration with global edge distribution via Cloudflare's network.
-
-## References
-
-* Based on [gpsync](https://github.com/syumai/gpsync) - A collaborative real-time Go Playground
-* [Yjs](https://github.com/yjs/yjs) - Shared data types for building collaborative software
-* Base Idea from ttakuru88: https://github.com/ttakuru88/ot_sample
-  - Blog: https://kray.jp/blog/algorithm-operational-transformation/
-
-## Author
-
-syumai
-
-## LICENSE
-
-MIT
+- `web/` contains the React home page and room UI. The room loads CodeMirror and Yjs on demand.
+- `shared/` defines supported languages, starter programs, room validation and execution responses.
+- `src/worker.ts` serves room pages and routes room metadata, WebSocket upgrades and run requests. For room runs the server selects the binding from stored metadata. Legacy requests with only a code field default to JavaScript.
+- `src/room.ts` initializes a room once, after y-durableobjects restores its document.

@@ -1,14 +1,16 @@
 {
-  "name": "jssync-sandbox-runtimes",
+  "name": "runison-sandbox-runtimes",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev -c wrangler.javascript.jsonc",
-    "deploy": "wrangler deploy -c wrangler.javascript.jsonc",
-    "dry-run": "wrangler deploy --dry-run -c wrangler.javascript.jsonc --outdir dist/javascript"
+    "deploy": "wrangler deploy -c wrangler.javascript.jsonc && wrangler deploy -c wrangler.python.jsonc && wrangler deploy -c wrangler.ruby.jsonc && wrangler deploy -c wrangler.perl.jsonc",
+    "dry-run": "wrangler deploy -c wrangler.javascript.jsonc --dry-run --outdir dist/javascript && wrangler deploy -c wrangler.python.jsonc --dry-run --outdir dist/python && wrangler deploy -c wrangler.ruby.jsonc --dry-run --outdir dist/ruby && wrangler deploy -c wrangler.perl.jsonc --dry-run --outdir dist/perl"
   },
   "dependencies": {
-    "@sandbox-workers/javascript": "0.2.0"
+    "@sandbox-workers/javascript": "0.2.0",
+    "@sandbox-workers/python": "0.2.0",
+    "@sandbox-workers/ruby": "0.2.0",
+    "@sandbox-workers/perl": "0.2.0"
   },
   "devDependencies": {
     "wrangler": "^4.129.0"

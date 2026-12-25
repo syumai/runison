@@ -1,0 +1,263 @@
+.workspace {
+  max-width: 1200px;
+  padding: 0 36px 26px;
+  height: calc(100dvh - 77px);
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+}
+.bar,
+.filetab,
+.outputbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bar {
+  padding: 22px 0;
+  gap: 16px;
+}
+.filename,
+.actions,
+.people {
+  gap: 12px;
+}
+.filename b {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+code,
+kbd,
+pre,
+.editor .cm-scroller {
+  font-family: "JetBrains Mono", monospace;
+}
+.filename code,
+.people,
+.outputbar small,
+.empty {
+  font-size: 13px;
+  color: var(--muted);
+}
+.filename code {
+  overflow-wrap: anywhere;
+}
+.people {
+  gap: 6px;
+  margin-right: 8px;
+  cursor: help;
+}
+.share,
+.actions .icon {
+  height: 42px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 14px;
+}
+.actions .icon {
+  width: 42px;
+  padding: 0;
+}
+kbd {
+  font-size: 13px;
+  color: #ffffffc7;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+}
+.filetab,
+.outputbar {
+  padding: 0 20px;
+  height: 48px;
+  flex: none;
+  font-weight: 580;
+}
+.filetab {
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.filetab span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.filetab span:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #eb973e;
+  border-radius: 50%;
+}
+.filetab .online:before {
+  background: #15b47b;
+}
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+.editor .cm-editor {
+  height: 100%;
+  font-size: 15px;
+  outline: none;
+}
+.editor .cm-scroller {
+  overflow: auto;
+  line-height: 1.7;
+}
+.editor .cm-gutters {
+  border: none;
+  justify-content: flex-end;
+  background: none;
+  min-width: 48px;
+  color: var(--muted);
+}
+.editor .cm-content {
+  padding: 16px 0;
+}
+.editor .cm-line {
+  padding: 0 14px;
+}
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: var(--soft);
+}
+.grip {
+  cursor: ns-resize;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  height: 12px;
+  color: var(--muted);
+  background: linear-gradient(
+    transparent 45%,
+    var(--line) 45% 55%,
+    transparent 55%
+  );
+}
+.grip svg.lucide {
+  background: var(--surface);
+  height: 12px;
+  width: 30px;
+}
+.output {
+  display: flex;
+  flex-direction: column;
+  max-height: 55%;
+}
+.outputbar {
+  gap: 10px;
+  justify-content: flex-start;
+}
+.outputbar button {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 6px;
+}
+.outputbar button:first-of-type {
+  margin-left: auto;
+}
+.outputbar button:hover {
+  color: var(--primary);
+}
+pre {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: 6px 22px 20px;
+  line-height: 1.65;
+}
+.failed {
+  color: var(--danger);
+}
+dialog {
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  width: min(400px, 95%);
+  padding: 0;
+}
+dialog::backdrop {
+  background: #14172a70;
+}
+dialog h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 22px;
+}
+dialog input:not([type="checkbox"]),
+dialog select {
+  height: 42px;
+  margin: 8px 0 20px;
+}
+dialog input[type="checkbox"] {
+  height: auto;
+  width: auto;
+  display: inline;
+  margin: 0;
+}
+dialog .primary {
+  margin-top: 24px;
+}
+@media (max-width: 800px) {
+  .workspace {
+    padding: 0 14px 14px;
+  }
+  .bar {
+    flex-wrap: wrap;
+    padding: 15px 0;
+  }
+  .filename {
+    gap: 8px;
+  }
+  .actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .actions .icon {
+    margin-left: auto;
+  }
+  .actions .primary,
+  .actions .share {
+    padding: 0 12px;
+  }
+  kbd {
+    display: none;
+  }
+  .outputbar {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .workspace .logo {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (max-width: 650px) {
+  .workspace {
+    height: calc(100dvh - 63px);
+  }
+  .editor .cm-editor {
+    font-size: 13px;
+  }
+  .editor .cm-gutters {
+    min-width: 30px;
+  }
+  .editor .cm-line {
+    padding: 0 6px;
+  }
+  .output {
+    max-height: 42%;
+  }
+  .outputbar small {
+    font-size: 11px;
+  }
+}

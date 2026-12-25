@@ -1,69 +1,41 @@
 import { Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { yRoute } from "y-durableobjects";
-import { runCode, SandboxError } from "@sandbox-workers/core";
-import { JSSyncDurableObject, JsSyncEnv } from "./jssync-durable-object.js";
-import {
-  validateRoomId,
-  InvalidArgumentError
-} from "./validators.js";
-import { homeTemplate, roomTemplate } from "./templates.js";
-import type { RunResponse } from "../web/run-types.js";
-
-type Env = JsSyncEnv;
+import { MAX_CODE_BYTES, runCode, SandboxError } from "@sandbox-workers/core";
+import { JSSyncDurableObject, type Env } from "./room.ts";
+import { languages, isLanguage, validRoomId } from "../shared/languages.ts";
+import type { RunResponse } from "../shared/run-types.ts";
 
 const app = new Hono<{ Bindings: Env }>();
 
-const MAX_RUN_CODE_LENGTH = 100_000;
+function room(env: Env, id: string) {
+  return env.ROOMS.get(env.ROOMS.idFromName(id));
+}
 
-// Serve static assets using the ASSETS binding
-app.get("/*", async (c, next) => {
-  const url = new URL(c.req.url);
-
-  // Skip API routes and specific application routes
-  if (url.pathname.startsWith("/api/") ||
-      url.pathname.startsWith("/yjs/") ||
-      url.pathname.startsWith("/rooms/") ||
-      url.pathname.startsWith("/health") ||
-      url.pathname === "/") {
-    await next();
-    return;
-  }
-
-  // Try to serve static asset
-  try {
-    return await c.env.ASSETS.fetch(c.req.raw);
-  } catch (error) {
-    // If asset not found, continue to next handler
-    await next();
-  }
+app.get("/rooms/:id", (c) => {
+  if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);
+  return c.env.ASSETS.fetch(new URL("/", c.req.url));
 });
 
-// Home route handler
-app.get("/", (c) => {
-  const html = homeTemplate();
-  return c.html(html);
+app.post("/api/rooms", async (c) => {
+  const body = await c.req.json<{ language?: unknown }>().catch(() => null);
+  if (!isLanguage(body?.language))
+    return c.json({ error: "Choose a supported language." }, 400);
+  const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+  const response = await room(c.env, id).fetch(
+    "https://room/metadata?language=" + body.language,
+    { method: "POST" },
+  );
+  if (!response.ok) return c.json({ error: "Unable to create room." }, 503);
+  return c.json({ id }, 201);
 });
 
-// Room route handler
-app.get("/rooms/:roomId", (c) => {
-  const { roomId } = c.req.param();
-
-  try {
-    validateRoomId(roomId);
-    const html = roomTemplate({ roomId });
-    return c.html(html);
-  } catch (error) {
-    if (error instanceof InvalidArgumentError) {
-      return c.text(error.message, 400);
-    }
-    console.error("Error handling room request:", error);
-    return c.text("Internal Server Error", 500);
-  }
+app.get("/api/rooms/:id", (c) => {
+  const id = c.req.param("id");
+  if (!validRoomId(id)) return c.json({ error: "Invalid room ID" }, 400);
+  return room(c.env, id).fetch("https://room/metadata");
 });
 
-// JavaScript code execution route, backed by the JAVASCRIPT sandbox
-// runtime Worker (see sandbox/) via a Service Binding.
 app.post("/api/run", async (c) => {
   let body: unknown;
   try {
@@ -82,12 +54,27 @@ app.post("/api/run", async (c) => {
   }
 
   const code = (body as { code: string }).code;
-  if (code.length > MAX_RUN_CODE_LENGTH) {
+  if (new TextEncoder().encode(code).length > MAX_CODE_BYTES) {
     return c.json({ error: "'code' is too long" }, 413);
   }
 
+  const { roomId, language = "javascript" } = body as {
+    roomId?: unknown;
+    language?: unknown;
+  };
+  let target = language;
+  if (roomId !== undefined) {
+    if (typeof roomId !== "string" || !validRoomId(roomId))
+      return c.json({ error: "Invalid room ID" }, 400);
+    const metadata = await room(c.env, roomId).fetch("https://room/metadata");
+    target = (await metadata.json<{ language: unknown }>()).language;
+  }
+  if (!isLanguage(target))
+    return c.json({ error: "Unsupported language" }, 400);
   try {
-    const result = await runCode(c.env.JAVASCRIPT, code, { timeout: 15000 });
+    const result = await runCode(c.env[languages[target].binding], code, {
+      timeout: 15000,
+    });
     const response: RunResponse = {
       stdout: result.logs.stdout,
       stderr: result.logs.stderr,
@@ -117,7 +104,7 @@ app.post("/api/run", async (c) => {
           : 502;
       return c.json(
         { error: error.message, code: error.code },
-        status as ContentfulStatusCode
+        status as ContentfulStatusCode,
       );
     }
 
@@ -135,7 +122,11 @@ app.post("/api/run", async (c) => {
 
 // Y.js WebSocket route using y-durableobjects
 // This handles WebSocket upgrades for room collaboration
-const yjsRoute = yRoute<{ Bindings: Env }>((env: Env) => env.JSSYNC_ROOMS);
+const yjsRoute = yRoute<{ Bindings: Env }>((env: Env) => env.ROOMS);
+app.use("/yjs/:id", async (c, next) => {
+  if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);
+  await next();
+});
 app.route("/yjs", yjsRoute);
 
 // Health check endpoint

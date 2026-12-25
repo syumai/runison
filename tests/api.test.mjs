@@ -1,0 +1,63 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { languages } from "../shared/languages.ts";
+
+const base = "http://localhost:8787";
+function post(path, body) {
+  return fetch(base + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+for (const [language, config] of Object.entries(languages)) {
+  test(
+    language + " room selects its runtime and runs the starter",
+    async () => {
+      const res = await post("/api/rooms", { language });
+      assert.equal(res.status, 201);
+      const { id } = await res.json();
+      const info = await fetch(base + "/api/rooms/" + id);
+      assert.deepEqual(await info.json(), { language });
+      const run = await post("/api/run", {
+        roomId: id,
+        language: "unknown",
+        code: config.sample,
+      });
+      assert.equal(run.status, 200);
+      const output = await run.json();
+      assert.equal(output.error, undefined);
+      assert.deepEqual(output.stdout, ["Hello, Runison!"]);
+      assert.deepEqual(output.results, []);
+    },
+  );
+}
+
+test("legacy links and requests default to JavaScript", async () => {
+  const room = await fetch(base + "/api/rooms/legacy-js");
+  assert.deepEqual(await room.json(), { language: "javascript" });
+  const run = await post("/api/run", { code: "console.log(42)" });
+  assert.deepEqual((await run.json()).stdout, ["42"]);
+});
+
+test("invalid input is rejected before execution", async () => {
+  for (const language of [null, "constructor", "go", {}, 1]) {
+    assert.equal((await post("/api/rooms", { language })).status, 400);
+    assert.equal((await post("/api/run", { language, code: "" })).status, 400);
+  }
+  assert.equal((await post("/api/run", { code: 1 })).status, 400);
+  assert.equal(
+    (await post("/api/run", { code: "x".repeat(100001) })).status,
+    413,
+  );
+  assert.equal((await fetch(base + "/rooms/" + "a".repeat(21))).status, 400);
+});
+
+test("runtime errors are returned as structured output", async () => {
+  const res = await post("/api/run", {
+    language: "python",
+    code: "raise ValueError('example')",
+  });
+  assert.match((await res.json()).error.message, /example/);
+});
