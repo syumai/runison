@@ -215,10 +215,10 @@ function Workspace({
     setHeight(Math.max(90, Math.min(window.innerHeight * 0.55, value)));
   return (
     <main className="workspace">
-      <div className="filetab">
-        <div className="filename">
+      <div className="editor-bar">
+        <div className="room-language">
           <Logo language={language} />
-          <code>main.{languages[language].extension}</code>
+          {languages[language].name}
         </div>
         <div className="actions">
           <div className="editor-tools">
@@ -374,7 +374,6 @@ function Workspace({
         </button>
         {prefs.vimMode && <span>Vim</span>}
         <span className="width">Spaces: {prefs.tabSize}</span>
-        <span>{languages[language].name}</span>
       </footer>
       {feedback === "failed" && <span role="alert">Clipboard unavailable</span>}
     </main>

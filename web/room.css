@@ -90,30 +90,28 @@
   flex: 1;
   background: var(--surface);
 }
-.filetab,
+.editor-bar,
 .outputbar,
 .status {
   display: flex;
   align-items: center;
   flex: none;
 }
-.filetab {
+.editor-bar {
   height: 37px;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
-.filename {
-  padding: 0 18px;
-  height: calc(100% + 1px);
+.room-language {
+  display: flex;
+  align-items: center;
+  padding-left: 18px;
   font-size: 13px;
-  border-right: 1px solid var(--line);
-  border-top: 2px solid var(--muted);
-  background: var(--surface);
-  align-self: flex-start;
-  gap: 9px;
+  font-weight: 550;
+  gap: 8px;
 }
-.filename .logo {
+.room-language .logo {
   width: 17px;
   height: 17px;
   border-radius: 2px;
@@ -303,9 +301,6 @@
   background: #23b38b;
 }
 
-.filename code {
-  font: inherit;
-}
 .editor-tools {
   display: flex;
   gap: 3px;
@@ -399,8 +394,9 @@
   .room-id {
     font-size: 12px;
   }
-  .filename {
-    padding: 0 12px;
+  .room-language {
+    padding-left: 10px;
+    gap: 6px;
     font-size: 12px;
   }
   .actions {

@@ -1,25 +1,21 @@
 export const languages = {
   javascript: {
     name: "JavaScript",
-    extension: "js",
     binding: "JAVASCRIPT",
     sample: 'const message = "Hello, Runison!";\nconsole.log(message);\n',
   },
   python: {
     name: "Python",
-    extension: "py",
     binding: "PYTHON",
     sample: 'message = "Hello, Runison!"\nprint(message)\n',
   },
   ruby: {
     name: "Ruby",
-    extension: "rb",
     binding: "RUBY",
     sample: 'message = "Hello, Runison!"\nputs message\n',
   },
   perl: {
     name: "Perl",
-    extension: "pl",
     binding: "PERL",
     sample: 'my $message = "Hello, Runison!";\nprint "$message\\n";\nundef;\n',
   },

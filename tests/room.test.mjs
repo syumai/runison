@@ -18,6 +18,7 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   await host.getByText("Python", { exact: true }).click();
   await host.getByText("Create room").click();
   await host.getByText("Connected").waitFor();
+  assert.equal(await host.locator(".room-language").textContent(), "Python");
   await host.getByText("Share room").click();
   await host.getByText("Copied").waitFor();
   const link = await host.evaluate(() => navigator.clipboard.readText());

@@ -9,12 +9,12 @@ preview_urls = false
 # Served on the custom domain only; the workers.dev subdomain is disabled.
 routes = [
   { pattern = "jssync.syumai.dev", custom_domain = true },
-  { pattern = "runison.syumai.dev", custom_domain = true }
+  { pattern = "runison.syumai.app", custom_domain = true }
 ]
 
-# Development configuration
+# Deployment configuration
 [vars]
-ENVIRONMENT = "development"
+ENVIRONMENT = "production"
 
 # Static assets configuration
 [assets]
@@ -30,7 +30,8 @@ bindings = [
 # Durable Objects migrations
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["JSSyncDurableObject"]
+# Match the original production namespace (legacy KV).
+new_classes = ["JSSyncDurableObject"]
 
 [[services]]
 binding = "JAVASCRIPT"

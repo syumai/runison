@@ -1,5 +1,7 @@
 # Runison
 
+[Open Runison](https://runison.syumai.app/)
+
 Runison is a collaborative code playground for JavaScript, Python, Ruby and Perl. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
 
 ## Local development
@@ -39,7 +41,7 @@ pnpm sandbox:deploy
 pnpm cf:deploy
 ```
 
-The existing deployment keeps its internal Worker name `jssync`, Durable Object class `JSSyncDurableObject`, and original custom domain. Both configured domains serve the same room namespace. Changing the Worker name requires a separate Durable Object migration. Existing documents without language metadata open as JavaScript, including intentionally empty documents.
+The existing deployment keeps its internal Worker name `jssync`, Durable Object class `JSSyncDurableObject`, and original custom domain. Both runison.syumai.app and jssync.syumai.dev serve the same legacy KV-backed room namespace. Changing the Worker name requires a separate Durable Object migration. Existing documents without language metadata open as JavaScript, including intentionally empty documents.
 
 ## Source layout
 
