@@ -136,11 +136,15 @@ test("editor controls fold code, search it and retain layout preferences", async
   await page.keyboard.press("Enter");
   await page.locator(".cm-searchMatch").first().waitFor();
   await page.keyboard.press("Escape");
-  await page.locator(".cm-minimap-gutter").waitFor();
+  const minimap = page.locator(".cm-minimap-gutter");
+  assert.equal(await minimap.count(), 0);
   await page.getByLabel("Minimap").click();
+  await minimap.waitFor();
   await page.getByLabel("Word wrap").click();
   await page.reload();
   await page.getByText("Connected").waitFor();
   await page.locator(".cm-lineWrapping").waitFor();
-  assert.equal(await page.locator(".cm-minimap-gutter").count(), 0);
+  await minimap.waitFor();
+  await page.getByLabel("Minimap").click();
+  await minimap.waitFor({ state: "hidden" });
 });

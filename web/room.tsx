@@ -104,7 +104,8 @@ function Workspace({
     editor = useRef<ReturnType<typeof connect> | null>(null);
   const [position, setPosition] = useState("Ln 1, Col 1");
   const [wrap, setWrap] = useState(() => localStorage.runisonWrap === "true");
-  const [map, setMap] = useState(() => localStorage.runisonMinimap !== "false");
+  // Older versions saved the default as "true" even without a user choice.
+  const [map, setMap] = useState(() => localStorage.runisonMinimap === "shown");
   const [expanded, expand] = useState(false);
   const [synced, sync] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
@@ -134,7 +135,6 @@ function Workspace({
   );
   useEffect(() => {
     localStorage.runisonWrap = String(wrap);
-    localStorage.runisonMinimap = String(map);
     const desktop = matchMedia("(min-width: 900px)");
     const layout = () => editor.current?.layout(desktop.matches && map, wrap);
     layout();
@@ -240,7 +240,10 @@ function Workspace({
               aria-label="Minimap"
               title="Minimap"
               aria-pressed={map}
-              onClick={() => setMap(!map)}
+              onClick={() => {
+                localStorage.runisonMinimap = map ? "hidden" : "shown";
+                setMap(!map);
+              }}
             >
               <MapIcon />
             </button>
