@@ -7,6 +7,7 @@
   "main": "src/worker.ts",
   "scripts": {
     "build": "vite build",
+    "og": "node scripts/render-og.mjs",
     "dev": "pnpm cf:dev",
     "check": "tsc -p tsconfig.client.json && tsc -p tsconfig.worker.json",
     "test": "node --test tests/*.test.mjs",

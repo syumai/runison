@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Runison social preview</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: Nunito;
+        src: url("../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2");
+        font-weight: 200 1000;
+      }
+      body {
+        margin: 0;
+        height: 630px;
+        width: 1200px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 70px 74px;
+        color: #14172a;
+        font-family: Inter, sans-serif;
+        background:
+          linear-gradient(90deg, #f8f9fc 13%, transparent 80%),
+          radial-gradient(#d7dcec 1.5px, transparent 1.6px) 0 0/24px 24px,
+          #f8f9fc;
+      }
+      header,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      header {
+        font-size: 46px;
+        font-weight: 740;
+        letter-spacing: -2.2px;
+      }
+      h1 {
+        font-size: 94px;
+        letter-spacing: -0.073em;
+        line-height: 1.06;
+        font-weight: 660;
+        margin: 0;
+      }
+      span {
+        font:
+          600 100px/1.06 Nunito,
+          sans-serif;
+        letter-spacing: -0.055em;
+        color: #3756fa;
+      }
+      .keys {
+        position: absolute;
+        right: 41px;
+        top: 144px;
+        width: 493px;
+      }
+      footer {
+        font-size: 27px;
+        color: #565d74;
+        letter-spacing: -0.03em;
+        font-weight: 480;
+      }
+    </style>
+  </head>
+  <body>
+    <header><img src="../public/mark.svg" width="60" alt="" />Runison</header>
+    <h1>Code together.<br /><span>Run in sync.</span></h1>
+    <img class="keys" src="../public/keys.svg" alt="" />
+    <footer>Real-time collaborative code playground</footer>
+  </body>
+</html>

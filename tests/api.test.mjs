@@ -61,3 +61,19 @@ test("runtime errors are returned as structured output", async () => {
   });
   assert.match((await res.json()).error.message, /example/);
 });
+
+test("home and room links expose a shared preview without JavaScript", async () => {
+  for (const path of ["/", "/rooms/preview"]) {
+    const html = await (await fetch(base + path)).text();
+    assert.match(
+      html,
+      /property="og:image"\s+content="https:\/\/runison\.syumai\.app\/og\.png"/,
+    );
+    assert.match(html, /name="twitter:card"\s+content="summary_large_image"/);
+  }
+  const response = await fetch(base + "/og.png");
+  assert.equal(response.headers.get("content-type"), "image/png");
+  const image = Buffer.from(await response.arrayBuffer());
+  assert.equal(image.readUInt32BE(16), 1200);
+  assert.equal(image.readUInt32BE(20), 630);
+});
