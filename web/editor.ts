@@ -40,13 +40,10 @@ import {
   gotoLine,
 } from "@codemirror/search";
 
-import {
-  yCollab,
-  ySyncAnnotation,
-  yUndoManagerKeymap,
-} from "y-codemirror.next";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import { WebsocketProvider } from "y-websocket";
 import { Doc } from "yjs";
+import { remoteCursors, peersChanged } from "./remote-cursors.ts";
 import { editorHistory } from "./history.ts";
 import type { Language } from "../shared/languages.ts";
 
@@ -66,6 +63,7 @@ export function connect(
   onSync: (ready: boolean) => void,
   onPeople: (names: string[]) => void,
   onPosition: (position: string) => void,
+  onMode: (mode: string) => void,
   onSearch: (open: boolean) => void,
   onCompiler: (state: CompilerState) => void,
   onProblems: (problems: Problem[]) => void,
@@ -91,9 +89,6 @@ export function connect(
     indent = new Compartment(),
     bindings = new Compartment(),
     locked = new Compartment();
-  // Relative Yjs positions can stay unchanged when typing at the end of
-  // a line. Track the rendered caret too, without sending typing events.
-  const positions = new WeakMap<Element, number>();
   const view = new EditorView({
     parent,
     extensions: [
@@ -123,36 +118,19 @@ export function connect(
       EditorState.allowMultipleSelections.of(true),
       minimap.of([]),
       wrap.of([]),
-      EditorView.updateListener.of(
-        ({ view, state, selectionSet, docChanged, transactions }) => {
-          const remote =
-            !docChanged ||
-            transactions.some((t) => t.annotation(ySyncAnnotation));
-          for (const caret of view.contentDOM.querySelectorAll(
-            ".cm-ySelectionCaret",
-          )) {
-            const pos = view.posAtDOM(caret);
-            if (remote && positions.get(caret) !== pos) {
-              const label = caret.querySelector(".cm-ySelectionInfo");
-              for (const animation of label?.getAnimations() ?? []) {
-                animation.currentTime = 0;
-                animation.play();
-              }
-            }
-            positions.set(caret, pos);
-          }
-          if (!selectionSet && !docChanged) return;
-          const head = state.selection.main.head;
-          const line = state.doc.lineAt(head);
-          onPosition("Ln " + line.number + ", Col " + (head - line.from + 1));
-        },
-      ),
+      EditorView.updateListener.of(({ state, selectionSet, docChanged }) => {
+        if (!selectionSet && !docChanged) return;
+        const head = state.selection.main.head;
+        const line = state.doc.lineAt(head);
+        onPosition("Ln " + line.number + ", Col " + (head - line.from + 1));
+      }),
       drawSelection(),
       highlightActiveLine(),
       highlightActiveLineGutter(),
       bracketMatching(),
       modes[language](),
-      yCollab(text, awareness, { undoManager }),
+      yCollab(text, null, { undoManager }),
+      remoteCursors(awareness),
       Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
       Prec.high(keymap.of(yUndoManagerKeymap)),
       keymap.of([
@@ -175,25 +153,35 @@ export function connect(
     }
     onSync(ready);
   });
-  awareness.on("change", ({ added }: { added: number[] }) => {
-    onPeople(
-      [...awareness.getStates().values()]
-        .map((s) => s.user?.name)
-        .filter((n) => typeof n === "string"),
-    );
-    // Announce our presence immediately to newly connected peers.
-    if (added.some((client) => client !== doc.clientID))
-      awareness.setLocalState(awareness.getLocalState());
-  });
+  awareness.on(
+    "change",
+    ({
+      added,
+      updated,
+      removed,
+    }: {
+      added: number[];
+      updated: number[];
+      removed: number[];
+    }) => {
+      if ([...added, ...updated, ...removed].some((id) => id !== doc.clientID))
+        view.dispatch({ effects: peersChanged.of() });
+      onPeople(
+        [...awareness.getStates().values()]
+          .map((s) => s.user?.name)
+          .filter((n) => typeof n === "string"),
+      );
+      // Announce our presence immediately to newly connected peers.
+      if (added.some((client) => client !== doc.clientID))
+        awareness.setLocalState(awareness.getLocalState());
+    },
+  );
   let disposed = false;
   let vimMode = false;
   return {
     configure(p: Preferences, dark: boolean) {
       const previous = awareness.getLocalState();
       if (previous?.user?.name !== p.name) {
-        // The provider reuses widgets with the same color. Remove the old
-        // cursor before publishing a new display name.
-        if (previous?.cursor) awareness.setLocalStateField("cursor", null);
         awareness.setLocalState({ ...previous, user: { name: p.name, color } });
       }
       view.dispatch({
@@ -214,7 +202,7 @@ export function connect(
       void import("./vim.ts").then(({ vimBindings }) => {
         if (!disposed && vimMode)
           view.dispatch({
-            effects: bindings.reconfigure(vimBindings(undoManager)),
+            effects: bindings.reconfigure(vimBindings(undoManager, onMode)),
           });
       });
     },

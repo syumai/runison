@@ -200,7 +200,33 @@
 .editor .cm-activeLineGutter {
   background-color: var(--active-line);
 }
+.editor .peer-layer {
+  pointer-events: none;
+}
+.editor .cm-ySelectionCaret {
+  width: 2px;
+  margin-left: -1px;
+  z-index: 1;
+}
+.editor .cm-ySelectionCaret::before {
+  pointer-events: auto;
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  background: inherit;
+  border-radius: 50%;
+}
 .editor .cm-ySelectionInfo {
+  position: absolute;
+  color: white;
+  background: inherit;
+  white-space: nowrap;
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   line-height: 18px;
   padding: 0 6px;
@@ -306,6 +332,22 @@
   padding: 0 18px;
   gap: 20px;
   font-variant-numeric: tabular-nums;
+}
+.vim-mode {
+  font: 600 11px/17px var(--mono);
+  background: var(--soft);
+  color: var(--primary);
+  padding: 0 6px;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+.vim-mode[data-mode="INSERT"] {
+  color: light-dark(#11684f, #89dabc);
+  background: light-dark(#e0f6eb, #183932);
+}
+.vim-mode[data-mode^="VISUAL"] {
+  color: light-dark(#7542a0, #e1bbff);
+  background: light-dark(#f3eafe, #412858);
 }
 .status > span:first-child {
   margin-right: auto;
@@ -533,7 +575,7 @@
   overflow: auto;
 }
 .editor .cm-tooltip-lint .cm-diagnostic {
-  padding: 7px 10px;
+  padding: 3px 6px;
   margin: 0;
   border: 0;
 }
@@ -548,13 +590,15 @@
   box-shadow: 0 4px 16px #0c15331c;
   background: var(--surface);
 }
-.editor .ts-info,
-.editor .cm-tooltip-autocomplete,
-.editor .cm-diagnostic {
+.editor .cm-tooltip-autocomplete {
   font: 13px/1.55 var(--mono);
 }
+.editor .ts-info,
+.editor .cm-diagnostic {
+  font: 12px/1.35 var(--mono);
+}
 .editor .ts-info {
-  padding: 6px 10px;
+  padding: 3px 6px;
   max-width: min(550px, 85vw);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -586,7 +630,8 @@
   }
 }
 @media (max-width: 420px) {
-  [data-language="typescript"]:has(.status [role="status"]) .position {
+  [data-language="typescript"]:has(.status [role="status"]:not(.vim-mode))
+    .position {
     display: none;
   }
   [data-language="typescript"] .outputbar [role="status"] {
@@ -596,5 +641,16 @@
 @media (max-width: 360px) {
   .ts-version {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .status:has(.vim-mode) > span:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .status .vim-mode {
+    font-size: 10px;
+    padding: 0 4px;
   }
 }

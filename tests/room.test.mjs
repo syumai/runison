@@ -46,7 +46,6 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   await guest.locator(".cm-content").click();
   await guest.keyboard.press("ControlOrMeta+a");
   await guest.keyboard.insertText("print(13*17)");
-  // Remote cursor widgets also add text inside the CodeMirror document.
   await host.locator(".cm-content").getByText("13", { exact: true }).waitFor();
   const name = host.locator(".cm-ySelectionInfo");
   assert.equal(await name.textContent(), "Alex");
@@ -66,10 +65,8 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
       "1",
   );
   await guest.keyboard.press("Backspace");
-  await host.waitForFunction(() =>
-    document
-      .querySelector(".cm-line")
-      ?.textContent?.startsWith("print(13*17)\u2060"),
+  await host.waitForFunction(
+    () => document.querySelector(".cm-line")?.textContent === "print(13*17)",
   );
   assert.equal(await host.locator("pre").isVisible(), false);
   await host.keyboard.press("Shift+Enter");
@@ -192,6 +189,22 @@ test("Vim undo and redo share local Yjs history without rolling back a collabora
   await page.getByText("Create room").click();
   await page.getByText("Connected").waitFor();
   await toggle(true);
+  const mode = page.locator(".status .vim-mode");
+  assert.equal(await mode.innerText(), "NORMAL");
+  for (const [key, expected] of [
+    ["i", "INSERT"],
+    ["R", "REPLACE"],
+    ["v", "VISUAL"],
+    ["V", "VISUAL LINE"],
+    ["Control+v", "VISUAL BLOCK"],
+    [":", "COMMAND"],
+    ["/", "SEARCH"],
+  ]) {
+    await keys.press(key);
+    assert.equal(await mode.innerText(), expected);
+    await keys.press("Escape");
+    assert.equal(await mode.innerText(), "NORMAL");
+  }
   const original = await first.textContent();
   await keys.type("gg0iU");
   // Pause beyond the default 500 ms Yjs capture interval.
@@ -218,6 +231,7 @@ test("Vim undo and redo share local Yjs history without rolling back a collabora
   await keys.press("Enter");
   assert.equal(await first.textContent(), "Uuu" + original);
   await toggle(false);
+  assert.equal(await mode.count(), 0);
   await keys.press("ControlOrMeta+z");
   assert.equal(await first.textContent(), original);
   await toggle(true);
@@ -225,18 +239,8 @@ test("Vim undo and redo share local Yjs history without rolling back a collabora
   await keys.press("Escape");
   assert.equal(await first.textContent(), original.replace("const", "let"));
   await guest.goto(page.url());
-  // A remote cursor can split the token into two spans.
   const syncedWord = (word) =>
-    guest.waitForFunction((expected) => {
-      const line = document.querySelector(".cm-line")?.cloneNode(true);
-      if (!line) return false;
-      line
-        .querySelectorAll(".cm-ySelectionCaret,.cm-ySelectionInfo")
-        .forEach((el) => el.remove());
-      return line.textContent
-        .replaceAll("\u2060", "")
-        .startsWith(expected + " ");
-    }, word);
+    guest.locator(".cm-content").getByText(word, { exact: true }).waitFor();
   await guest.getByText("Connected").waitFor();
   await syncedWord("let");
   await guest.locator(".cm-line").nth(1).click();
@@ -256,4 +260,51 @@ test("Vim undo and redo share local Yjs history without rolling back a collabora
   await syncedWord("let");
   assert.ok(await remote.isVisible());
   assert.deepEqual(errors, []);
+});
+
+test("moving a peer cursor or selecting lines keeps every glyph in place", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const host = await browser.newPage();
+  const peer = await browser.newPage();
+  host.setDefaultTimeout(7000);
+  peer.setDefaultTimeout(7000);
+  await host.goto("http://localhost:8787/");
+  await host.getByText("Create room").click();
+  await host.getByText("Connected").waitFor();
+  await host.evaluate(() => document.fonts.ready);
+  const positions = () =>
+    host.locator(".cm-content").evaluate((root) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      const result = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (let i = 0; i < node.length; i++) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const { x, y } = range.getBoundingClientRect();
+          result.push([x, y]);
+        }
+      }
+      return result;
+    });
+  const before = await positions();
+  assert.ok(before.length > 0);
+  await peer.goto(host.url());
+  await peer.getByText("Connected").waitFor();
+  await peer.locator(".cm-content").focus();
+  const caret = host.locator(".cm-ySelectionCaret");
+  await caret.waitFor();
+  const start = (await caret.boundingBox()).x;
+  await peer.keyboard.press("ArrowRight");
+  await host.waitForFunction(
+    (x) =>
+      document.querySelector(".cm-ySelectionCaret").getBoundingClientRect().x >
+      x,
+    start,
+  );
+  assert.deepEqual(await positions(), before);
+  await peer.keyboard.press("ControlOrMeta+a");
+  await host.locator(".cm-ySelection").first().waitFor();
+  assert.deepEqual(await positions(), before);
 });

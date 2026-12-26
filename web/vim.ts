@@ -19,12 +19,28 @@ for (const command of ["undo", "redo"] as const) {
   );
 }
 
-export function vimBindings(history: UndoManager) {
+export function vimBindings(
+  history: UndoManager,
+  onMode: (mode: string) => void,
+) {
   return [
     vim(),
     histories.of(history),
     ViewPlugin.define((view) => {
       const cm = getCM(view)!;
+      const report = () => {
+        const dialog = cm.state.dialog;
+        onMode(
+          dialog?.querySelector("input")
+            ? dialog.textContent?.trim().startsWith(":")
+              ? "COMMAND"
+              : "SEARCH"
+            : (cm.state.vim?.mode || "normal").toUpperCase(),
+        );
+      };
+      report();
+      cm.on("vim-mode-change", report);
+      cm.on("dialog", report);
       const timeout = history.captureTimeout;
       const boundary = () => {
         if (!cm.state.vim?.insertMode) history.stopCapturing();
@@ -37,6 +53,8 @@ export function vimBindings(history: UndoManager) {
       cm.on("vim-mode-change", boundary);
       return {
         destroy() {
+          cm.off("vim-mode-change", report);
+          cm.off("dialog", report);
           cm.off("vim-command-done", boundary);
           cm.off("vim-mode-change", boundary);
           history.captureTimeout = timeout;
