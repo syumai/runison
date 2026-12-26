@@ -208,8 +208,8 @@ legend,
 }
 .choices {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
   margin: 15px 0 26px;
 }
 .choices label {
@@ -221,8 +221,9 @@ legend,
   background: var(--surface);
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 0 16px;
+  gap: 8px;
+  justify-content: center;
+  padding: 0 10px;
   height: 70px;
   font-size: 15px;
   letter-spacing: -0.02em;
@@ -284,7 +285,13 @@ legend,
 }
 @media (max-width: 840px) {
   .choices {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .choices label {
+    grid-column: span 2;
+  }
+  .choices label:nth-child(-n + 2) {
+    grid-column: span 3;
   }
   .hero img {
     width: 40%;
@@ -343,8 +350,8 @@ legend,
     margin: 12px 0 20px;
   }
   .choices label {
-    padding: 0 10px;
-    gap: 7px;
+    padding: 0 2px;
+    gap: 5px;
     font-size: 13px;
     height: 58px;
   }
@@ -395,5 +402,20 @@ legend,
   .github {
     font-size: 0;
     gap: 0;
+  }
+}
+@media (max-width: 540px) {
+  .choices label {
+    flex-direction: column;
+    font-size: 13px;
+    gap: 5px;
+    height: 72px;
+  }
+  .app .choices input[type="radio"] {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 14px;
+    height: 14px;
   }
 }

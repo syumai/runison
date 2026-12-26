@@ -1,0 +1,128 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const base = "http://localhost:8787/";
+async function replace(page, source) {
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(source);
+}
+test("TypeScript tools follow local and remote edits and run the current emitted script", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const host = await browser.newPage({
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const guest = await browser.newPage({
+    viewport: { width: 375, height: 812 },
+  });
+  const errors = [];
+  for (const page of [host, guest]) {
+    page.setDefaultTimeout(10000);
+    page.on("pageerror", (e) => errors.push(e.message));
+  }
+  await host.goto(base);
+  await host.getByText("TypeScript", { exact: true }).click();
+  await host.getByText("Create room").click();
+  await host.getByText("Connected").waitFor();
+  const run = host.locator(".actions .primary");
+  const problems = host.locator(".ts-problems");
+  await problems.waitFor();
+  assert.match(await host.locator(".room-language").innerText(), /7\.\d+\.\d+/);
+  await run.click();
+  await host
+    .locator("pre")
+    .getByText("Hello, Runison!", { exact: true })
+    .waitFor();
+  const starter = host.locator(".cm-content");
+  await starter.getByText("user", { exact: true }).last().hover();
+  await host.locator(".ts-info").getByText("user: User").waitFor();
+  await host.mouse.move(1, 1);
+  await replace(host, "function greet(name: string) { return name }\ngreet(");
+  await host.locator(".ts-info").filter({ hasText: "name: string" }).waitFor();
+  await replace(host, "const user = { name: 'Ada' };\nuser");
+  await host.keyboard.type(".");
+  await host
+    .locator(".cm-completionLabel")
+    .filter({ hasText: "name" })
+    .first()
+    .waitFor();
+  await host.keyboard.press("Escape");
+  await host.keyboard.press("Backspace");
+  await host.keyboard.press("ArrowLeft");
+  await host.keyboard.press("F12");
+  await host.locator(".position").filter({ hasText: "Ln 1, Col 7" }).waitFor();
+
+  await guest.goto(host.url());
+  await guest.getByText("Connected").waitFor();
+  await guest.locator(".ts-problems").waitFor();
+  await replace(
+    guest,
+    '// 🦊 日本語\nconst a: number = "oops";\nconsole.log(Array.of<number>(42));',
+  );
+  await problems.filter({ hasText: "1" }).waitFor();
+  await problems.click();
+  await host
+    .locator(".cm-panel-lint")
+    .getByText(/TS2322/)
+    .waitFor();
+  await problems.click();
+  await run.click();
+  await host.locator("pre").getByText("[42]", { exact: true }).waitFor();
+  await host.getByText("Copy run").click();
+  assert.match(
+    await host.evaluate(() => navigator.clipboard.readText()),
+    /Array.of<number>/,
+  );
+  await replace(guest, "console.log(await Promise.resolve(55))");
+  await starter.getByText("55").waitFor();
+  await problems.filter({ hasText: "0" }).waitFor();
+  await run.click();
+  await host.locator("pre").getByText("55", { exact: true }).waitFor();
+  await replace(host, "const a: = ;");
+  await run.click();
+  await host
+    .locator("pre")
+    .getByText(/TS\d+:/)
+    .waitFor();
+  await replace(host, "export const x = 42;");
+  await run.click();
+  await host
+    .locator("pre")
+    .getByText(/Remove import and export/)
+    .waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("only TypeScript loads Wasm and a failed download leaves the editor usable", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  let downloads = 0;
+  await page.context().route("**/compiler.bin", (route) => {
+    downloads++;
+    return route.abort();
+  });
+  await page.goto(base);
+  await page.getByText("Create room").click();
+  await page.getByText("Connected").waitFor();
+  await page.locator(".actions .primary").click();
+  await page.locator("pre").getByText("Hello, Runison!").waitFor();
+  assert.equal(downloads, 0);
+  await page.goto(base);
+  await page.getByText("TypeScript", { exact: true }).click();
+  await page.getByText("Create room").click();
+  await page.getByText("Connected").waitFor();
+  await page.getByText("TS failed · Retry").waitFor();
+  assert.equal(downloads, 1);
+  assert.equal(await page.locator(".actions .primary").isDisabled(), true);
+  await replace(page, "const saved: number = 42");
+  await page.locator(".cm-content").getByText("saved").waitFor();
+  await page.context().unroute("**/compiler.bin");
+  await page.getByText("TS failed · Retry").click();
+  await page.locator(".ts-problems").waitFor();
+  await page.getByText("Connected").waitFor();
+  await page.locator(".cm-content").getByText("saved").waitFor();
+});

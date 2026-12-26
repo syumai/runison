@@ -4,6 +4,12 @@ export const languages = {
     binding: "JAVASCRIPT",
     sample: 'const message = "Hello, Runison!";\nconsole.log(message);\n',
   },
+  typescript: {
+    name: "TypeScript",
+    binding: "JAVASCRIPT",
+    sample:
+      'interface User { name: string }\n\nconst greet = (user: User) => `Hello, ${user.name}!`;\nconsole.log(greet({ name: "Runison" }));\n',
+  },
   python: {
     name: "Python",
     binding: "PYTHON",

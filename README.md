@@ -2,7 +2,7 @@
 
 [Open Runison](https://runison.syumai.app/)
 
-Runison is a collaborative code playground for JavaScript, Python, Ruby and Perl. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
+Runison is a collaborative code playground for JavaScript, TypeScript, Python, Ruby and Perl. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
 
 ## Local development
 
@@ -29,6 +29,17 @@ pnpm test
 - CodeMirror 6 synchronizes edits and cursors through Yjs over WebSockets. Open the profile button in the header to set your display name, tab width and Vim mode for all rooms in this browser. Collaborators see your name beside your cursor for about five seconds after each movement.
 - Use Ctrl/Cmd+F for find and replace, Alt+Z for word wrap, or click the line number in the status bar to jump to a line. The minimap is hidden by default. Use the map button to show it on screens at least 900px wide. Wrap and minimap preferences are stored locally.
 - Shift+Enter or Ctrl/Cmd+Enter runs code. Ctrl/Cmd+Shift+C copies the last code and output together. Output opens automatically on each run. Click Output to collapse it or drag the divider to resize it.
+
+## TypeScript rooms
+
+Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worker when you open a TypeScript room. The first visit downloads about 14 MB of compiler assets. Other languages skip this download. You can edit while the compiler loads.
+
+- Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
+- Click the problem count in the status bar to toggle the diagnostic list. Type errors allow execution. Syntax errors prevent it.
+- Each room contains a single script with strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. ES module imports and exports, npm dependencies, browser APIs and TSX are unavailable.
+- Yjs shares the original TypeScript. Run compiles the current snapshot and submits JavaScript to the existing SpiderMonkey sandbox. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
+
+Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same version. The build packages the compressed compiler, type declarations and notices in `dist/typescript/`. The official Wasm API is experimental.
 
 ## Deployment
 

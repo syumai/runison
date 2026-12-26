@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  CircleX,
   Play,
   Search,
   Map as MapIcon,
@@ -20,6 +21,8 @@ import { Logo } from "./language.tsx";
 import type { Preferences } from "./preferences.tsx";
 import { connect } from "./editor.ts";
 import "./room.css";
+import type { CompilerState } from "./typescript.ts";
+import { version } from "typescript/package.json";
 
 type Snapshot = {
   code: string;
@@ -27,7 +30,11 @@ type Snapshot = {
   engine?: string;
   failed: boolean;
 };
-async function execute(roomId: string, code: string): Promise<Snapshot> {
+async function execute(
+  roomId: string,
+  code: string,
+  source: string,
+): Promise<Snapshot> {
   const response = await fetch("/api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -39,7 +46,7 @@ async function execute(roomId: string, code: string): Promise<Snapshot> {
   const { engine, stdout, stderr, results, error }: RunResponse =
     await response.json();
   return {
-    code,
+    code: source,
     engine,
     output: [
       ...stdout,
@@ -115,7 +122,11 @@ function Workspace({
   const [engine, setEngine] = useState(initialEngine);
   // sandbox-workers puts the Wasm adapter after the runtime name and version.
   const runtime = engine?.split(" / ")[0];
+  const ts = language === "typescript";
+  const [compiler, setCompiler] = useState<CompilerState>("loading");
+  const [count, setCount] = useState(0);
   const [running, setRunning] = useState(false);
+  const canRun = synced && !running && (!ts || compiler === "ready");
   const [result, setResult] = useState<Snapshot>();
   const [feedback, setFeedback] = useState("");
   const [height, setHeight] = useState(170);
@@ -129,6 +140,8 @@ function Workspace({
       setPeople,
       setPosition,
       setSearchOpen,
+      setCompiler,
+      setCount,
     );
     editor.current = session;
     return () => {
@@ -149,12 +162,13 @@ function Workspace({
     return () => desktop.removeEventListener("change", layout);
   }, [map, wrap, id, language]);
   async function run() {
-    if (running || !synced || !editor.current) return;
+    if (!canRun || !editor.current) return;
     const code = editor.current.read();
     expand(true);
     setRunning(true);
     try {
-      const snapshot = await execute(id, code);
+      const js = await (editor.current.compile?.(code) ?? code);
+      const snapshot = await execute(id, js, code);
       if (snapshot.engine) setEngine(snapshot.engine);
       setResult(snapshot);
     } catch (e) {
@@ -168,7 +182,7 @@ function Workspace({
     }
   }
   async function copy(kind: "link" | "run") {
-    const prefix = language === "javascript" ? "//" : "#";
+    const prefix = language === "javascript" || ts ? "//" : "#";
     const value =
       kind === "link"
         ? location.href
@@ -221,11 +235,14 @@ function Workspace({
   const resize = (value: number) =>
     setHeight(Math.max(90, Math.min(window.innerHeight * 0.55, value)));
   return (
-    <main className="workspace">
+    <main className="workspace" data-language={language}>
       <div className="editor-bar">
         <div className="room-language">
           <Logo language={language} />
-          <span>{languages[language].name}</span>
+          <span>
+            {languages[language].name}
+            {ts && <span className="ts-version"> {version}</span>}
+          </span>
           {runtime && (
             <span className="runtime" title={engine}>
               {runtime.startsWith(languages[language].name + " ")
@@ -286,11 +303,7 @@ function Workspace({
               </>
             )}
           </button>
-          <button
-            className="primary"
-            onClick={run}
-            disabled={!synced || running}
-          >
+          <button className="primary" onClick={run} disabled={!canRun}>
             <Play fill="currentColor" />
             {running ? "Running…" : "Run"}
             <kbd>⇧ ↵</kbd>
@@ -377,7 +390,26 @@ function Workspace({
         <span className={synced ? "online" : ""}>
           {synced ? "Connected" : "Connecting…"}
         </span>
-        <button title="Go to line" onClick={() => editor.current?.goToLine()}>
+        {ts &&
+          (compiler === "ready" ? (
+            <button
+              className="ts-problems"
+              data-errors={count > 0}
+              title="Toggle TypeScript problems"
+              onClick={() => editor.current?.problems()}
+            >
+              <CircleX aria-hidden="true" /> {count}
+            </button>
+          ) : compiler === "loading" ? (
+            <span role="status">Loading TS…</span>
+          ) : (
+            <button onClick={() => location.reload()}>TS failed · Retry</button>
+          ))}
+        <button
+          className="position"
+          title="Go to line"
+          onClick={() => editor.current?.goToLine()}
+        >
           {position}
         </button>
         {runtime && (

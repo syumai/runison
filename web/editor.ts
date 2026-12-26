@@ -48,7 +48,10 @@ import { WebsocketProvider } from "y-websocket";
 import { Doc } from "yjs";
 import type { Language } from "../shared/languages.ts";
 
+import { typescript, type CompilerState } from "./typescript.ts";
+
 const modes = {
+  typescript: () => javascript({ typescript: true }),
   javascript,
   python,
   ruby: () => StreamLanguage.define(ruby),
@@ -62,7 +65,11 @@ export function connect(
   onPeople: (names: string[]) => void,
   onPosition: (position: string) => void,
   onSearch: (open: boolean) => void,
+  onCompiler: (state: CompilerState) => void,
+  onCount: (count: number) => void,
 ) {
+  const compiler =
+    language === "typescript" ? typescript(onCompiler, onCount) : null;
   const doc = new Doc();
   const text = doc.getText("codemirror");
   const provider = new WebsocketProvider(
@@ -103,7 +110,7 @@ export function connect(
       }),
       indentOnInput(),
       closeBrackets(),
-      autocompletion(),
+      compiler?.extensions ?? autocompletion(),
       search({ top: true }),
       EditorView.updateListener.of(({ state, startState }) => {
         if (searchPanelOpen(state) !== searchPanelOpen(startState))
@@ -229,9 +236,12 @@ export function connect(
         ],
       });
     },
+    problems: () => compiler?.problems(view),
+    compile: compiler?.compile,
     read: () => view.state.doc.toString(),
     destroy() {
       disposed = true;
+      compiler?.close();
       view.destroy();
       provider.destroy();
       doc.destroy();

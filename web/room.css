@@ -303,13 +303,13 @@
   gap: 20px;
   font-variant-numeric: tabular-nums;
 }
-.status span:first-child {
+.status > span:first-child {
   margin-right: auto;
   display: flex;
   align-items: center;
   gap: 7px;
 }
-.status span:first-child:before {
+.status > span:first-child:before {
   content: "";
   width: 7px;
   height: 7px;
@@ -453,5 +453,55 @@
   .output pre {
     padding: 4px 14px;
     font-size: 13px;
+  }
+}
+.ts-version {
+  color: var(--muted);
+  font-weight: 450;
+}
+.status .ts-problems {
+  gap: 4px;
+}
+.ts-problems[data-errors="true"] {
+  color: var(--danger);
+}
+.ts-problems svg.lucide {
+  width: 13px;
+  height: 13px;
+}
+.editor .cm-tooltip:has(.ts-info),
+.editor .cm-tooltip-autocomplete {
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0c15331c;
+  background: var(--surface);
+}
+.editor .ts-info,
+.editor .cm-tooltip-autocomplete,
+.editor .cm-diagnostic {
+  font: 13px/1.55 var(--mono);
+}
+.editor .ts-info {
+  padding: 6px 10px;
+  max-width: min(550px, 85vw);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor .cm-tooltip-autocomplete ul li[aria-selected] {
+  background: var(--soft);
+  color: var(--ink);
+}
+.editor .cm-panel-lint {
+  background: var(--surface);
+  color: var(--ink);
+  max-height: 25dvh;
+}
+@media (max-width: 420px) {
+  [data-language="typescript"] .position {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .ts-version {
+    display: none;
   }
 }

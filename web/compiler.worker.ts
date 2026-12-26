@@ -1,0 +1,172 @@
+import {
+  API,
+  CompletionItemKind,
+  SignatureKind,
+  type Snapshot,
+} from "typescript/sync";
+import { instantiateWasm, WasmTransport } from "typescript/wasm";
+import { version } from "typescript/package.json";
+
+const file = "/src/main.ts";
+const config = "/src/tsconfig.json";
+const globals = `
+declare const console: Record<"log" | "debug" | "info" | "warn" | "error", (...values: unknown[]) => void>;
+declare const process: { env: Record<string, string | undefined> };
+`;
+
+async function asset(name: string) {
+  const response = await fetch(`/typescript/${version}/${name}`, {
+    cache: "force-cache",
+  });
+  if (!response.ok) throw new Error("Compiler download failed");
+  return response;
+}
+
+async function initialize() {
+  const [binary, libs] = await Promise.all([
+    asset("compiler.bin"),
+    asset("libs.json").then(
+      (res) => res.json() as Promise<Record<string, string>>,
+    ),
+  ]);
+  const bytes = binary.body!.pipeThrough(new DecompressionStream("gzip"));
+  const module = await WebAssembly.compileStreaming(
+    new Response(bytes, { headers: { "Content-Type": "application/wasm" } }),
+  );
+  const instance = await instantiateWasm(module);
+  const transport = new WasmTransport({ instance, cwd: "/src" });
+  for (const [name, source] of Object.entries(libs))
+    transport.setFile("/src/" + name, source);
+  transport.setFile("/src/sandbox.d.ts", globals);
+  transport.setFile(
+    config,
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        target: "es2022",
+        module: "esnext",
+        types: [],
+        noLib: true,
+        skipLibCheck: true,
+      },
+      include: ["*.ts"],
+    }),
+  );
+  return { api: new API({ transport }), transport };
+}
+
+const compiler = initialize();
+let snapshot: Snapshot | undefined;
+let previous: string | undefined;
+type Action =
+  "diagnostics" | "hover" | "signature" | "complete" | "definition" | "emit";
+export type Request = { id: number; action: Action; code: string; pos: number };
+
+async function perform({ action, code, pos }: Request) {
+  const { api, transport } = await compiler;
+  if (!snapshot || code !== previous) {
+    transport.setFile(file, code);
+    const old = snapshot;
+    // Reopen the current in-memory buffer. A filesystem notification alone
+    // can leave the previous source in the project's snapshot.
+    snapshot = old
+      ? old.update({
+          openFiles: [file],
+          fileSystem: { kind: "layer", files: { [file]: code } },
+          fileNotifications: { changed: [file] },
+        })
+      : api.createSnapshot({ openProjects: [config], openFiles: [file] });
+    previous = code;
+    old?.dispose();
+  }
+  const { checker, languageService, program } =
+    snapshot.getConfiguredProject(config)!;
+  if (action === "signature") {
+    const type = checker.getTypeAtPosition(file, pos);
+    if (!type) return null;
+    const signatures = checker.getSignaturesOfType(type, SignatureKind.Call);
+    if (!signatures.length) return null;
+    const more =
+      signatures.length > 1
+        ? " (+" + (signatures.length - 1) + " overloads)"
+        : "";
+    return checker.signatureToString(signatures[0]) + more;
+  }
+  if (action === "hover") {
+    const type = checker.getTypeAtPosition(file, pos);
+    return type ? checker.typeToString(type) : null;
+  }
+  if (action === "definition") {
+    const symbol = checker.getSymbolAtPosition(file, pos);
+    const decl = symbol?.declarations.find((d) => d.path === file);
+    const node = decl?.resolve();
+    if (!node) return null;
+    const name =
+      "name" in node &&
+      node.name &&
+      typeof node.name === "object" &&
+      "pos" in node.name
+        ? node.name
+        : node;
+    const start = Number(name.pos);
+    return start + code.slice(start).search(/\S/);
+  }
+  if (action === "complete") {
+    return (
+      languageService.getCompletionsAtPosition(file, pos)?.entries ?? []
+    ).map((entry) => ({
+      label: entry.name,
+      type: entry.kind
+        ? CompletionItemKind[entry.kind]?.toLowerCase()
+        : undefined,
+      detail: entry.detail,
+    }));
+  }
+  const syntax = program.getSyntacticDiagnostics(file);
+  const module = program.getSourceFile(file)?.externalModuleIndicator;
+  const unsupported =
+    "Runison supports single scripts only. Remove import and export declarations.";
+  if (action === "emit") {
+    if (module) throw new Error(unsupported);
+    if (syntax.length)
+      throw new Error(
+        syntax.map((d) => "TS" + d.code + ": " + d.text).join("\n"),
+      );
+    const output = program.getJavaScriptEmit([file]);
+    const js = [...output.outputFiles.values()][0]?.text;
+    if (js === undefined) throw new Error("Could not compile TypeScript");
+    return js;
+  }
+  // The sandbox wraps scripts for top-level await without requiring an ES module.
+  const issues = [...syntax, ...program.getSemanticDiagnostics(file)]
+    .filter((d) => d.code !== 1375 && d.code !== 1431)
+    .map((d) => ({
+      from: Math.max(0, d.pos),
+      to: Math.max(0, d.end),
+      message: "TS" + d.code + ": " + d.text,
+      severity: d.category === 1 ? ("error" as const) : ("warning" as const),
+    }));
+  if (module)
+    issues.unshift({
+      from: module === true ? 0 : Math.max(0, module.pos),
+      to: module === true ? 0 : module.end,
+      message: unsupported,
+      severity: "error",
+    });
+  return issues;
+}
+
+compiler.then(
+  () => postMessage({ ready: true }),
+  () => postMessage({ ready: false }),
+);
+self.onmessage = async ({ data }: MessageEvent<Request>) => {
+  try {
+    postMessage({ id: data.id, value: await perform(data) });
+  } catch (error) {
+    postMessage({
+      id: data.id,
+      error: error instanceof Error ? error.message : "TypeScript failed",
+    });
+  }
+};
