@@ -18,7 +18,9 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   await host.getByText("Python", { exact: true }).click();
   await host.getByText("Create room").click();
   await host.getByText("Connected").waitFor();
-  assert.equal(await host.locator(".room-language").textContent(), "Python");
+  const runtime = host.locator(".room-language .runtime");
+  await runtime.waitFor();
+  assert.match(await runtime.innerText(), /^CPython 3[.]/);
   await host.getByText("Share room").click();
   await host.getByText("Copied").waitFor();
   const link = await host.evaluate(() => navigator.clipboard.readText());
@@ -34,6 +36,10 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   await guest.locator("main form button").click();
   await guest.getByText("Connected").waitFor();
   await host.locator(".people").getByText("2").waitFor();
+  assert.equal(
+    await guest.locator(".status .runtime").innerText(),
+    await runtime.innerText(),
+  );
   assert.equal(await guest.locator(".username").textContent(), "Alex");
   assert.equal(await guest.locator(".width").textContent(), "Spaces: 4");
   assert.equal(await host.locator(".width").textContent(), "Spaces: 2");

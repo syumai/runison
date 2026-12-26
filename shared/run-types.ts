@@ -5,6 +5,7 @@ export interface RunError {
 }
 
 export interface RunResponse {
+  engine: string;
   stdout: string[];
   stderr: string[];
   results: string[]; // results[].text for entries that have text

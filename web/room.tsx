@@ -24,6 +24,7 @@ import "./room.css";
 type Snapshot = {
   code: string;
   output: string;
+  engine?: string;
   failed: boolean;
 };
 async function execute(roomId: string, code: string): Promise<Snapshot> {
@@ -35,9 +36,11 @@ async function execute(roomId: string, code: string): Promise<Snapshot> {
   });
   if (!response.ok)
     throw new Error((await response.json()).error || "Execution failed");
-  const { stdout, stderr, results, error }: RunResponse = await response.json();
+  const { engine, stdout, stderr, results, error }: RunResponse =
+    await response.json();
   return {
     code,
+    engine,
     output: [
       ...stdout,
       ...stderr,
@@ -59,19 +62,19 @@ export default function Room({
   dark: boolean;
   prefs: Preferences;
 }) {
-  const [language, setLanguage] = useState<Language>();
+  const [room, setRoom] = useState<{ language: Language; engine?: string }>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     fetch("/api/rooms/" + encodeURIComponent(id))
       .then((res) => res.json())
-      .then(({ language }) => {
+      .then(({ language, engine }) => {
         if (!isLanguage(language)) throw new Error();
         document.title = languages[language].name + " · " + id + " — Runison";
-        setLanguage(language);
+        setRoom({ language, engine });
       })
       .catch(() => setFailed(true));
   }, [id]);
-  if (!language)
+  if (!room)
     return (
       <main>
         {failed ? (
@@ -83,18 +86,20 @@ export default function Room({
         )}
       </main>
     );
-  return <Workspace id={id} language={language} dark={dark} prefs={prefs} />;
+  return <Workspace id={id} {...room} dark={dark} prefs={prefs} />;
 }
 
 function Workspace({
   id,
   language,
+  engine: initialEngine,
   dark,
   prefs,
 }: {
   prefs: Preferences;
   id: string;
   language: Language;
+  engine?: string;
   dark: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null),
@@ -107,6 +112,9 @@ function Workspace({
   const [expanded, expand] = useState(false);
   const [synced, sync] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
+  const [engine, setEngine] = useState(initialEngine);
+  // sandbox-workers puts the Wasm adapter after the runtime name and version.
+  const runtime = engine?.split(" / ")[0];
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Snapshot>();
   const [feedback, setFeedback] = useState("");
@@ -146,7 +154,9 @@ function Workspace({
     expand(true);
     setRunning(true);
     try {
-      setResult(await execute(id, code));
+      const snapshot = await execute(id, code);
+      if (snapshot.engine) setEngine(snapshot.engine);
+      setResult(snapshot);
     } catch (e) {
       setResult({
         code,
@@ -215,7 +225,14 @@ function Workspace({
       <div className="editor-bar">
         <div className="room-language">
           <Logo language={language} />
-          {languages[language].name}
+          <span>{languages[language].name}</span>
+          {runtime && (
+            <span className="runtime" title={engine}>
+              {runtime.startsWith(languages[language].name + " ")
+                ? runtime.slice(languages[language].name.length + 1)
+                : runtime}
+            </span>
+          )}
         </div>
         <div className="actions">
           <div className="editor-tools">
@@ -363,6 +380,11 @@ function Workspace({
         <button title="Go to line" onClick={() => editor.current?.goToLine()}>
           {position}
         </button>
+        {runtime && (
+          <span className="runtime" title={engine}>
+            {runtime}
+          </span>
+        )}
         {prefs.vimMode && <span>Vim</span>}
         <span className="width">Spaces: {prefs.tabSize}</span>
       </footer>

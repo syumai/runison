@@ -1,7 +1,12 @@
 import { Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { yRoute } from "y-durableobjects";
-import { MAX_CODE_BYTES, runCode, SandboxError } from "@sandbox-workers/core";
+import {
+  InterpreterClient,
+  MAX_CODE_BYTES,
+  runCode,
+  SandboxError,
+} from "@sandbox-workers/core";
 import { JSSyncDurableObject, type Env } from "./room.ts";
 import { languages, isLanguage, validRoomId } from "../shared/languages.ts";
 import type { RunResponse } from "../shared/run-types.ts";
@@ -30,10 +35,26 @@ app.post("/api/rooms", async (c) => {
   return c.json({ id }, 201);
 });
 
-app.get("/api/rooms/:id", (c) => {
+app.get("/api/rooms/:id", async (c) => {
   const id = c.req.param("id");
   if (!validRoomId(id)) return c.json({ error: "Invalid room ID" }, 400);
-  return room(c.env, id).fetch("https://room/metadata");
+  const metadata = await room(c.env, id).fetch("https://room/metadata");
+  if (!metadata.ok) return metadata;
+  const { language } = await metadata.json<{ language: unknown }>();
+  if (!isLanguage(language))
+    return c.json({ error: "Unsupported language" }, 400);
+  const binding = languages[language].binding;
+  try {
+    const { engine } = await new InterpreterClient(
+      c.env[binding],
+      binding,
+    ).info();
+    return c.json({ language, engine });
+  } catch (error) {
+    // Keep collaboration available even when the runtime is down.
+    console.warn("Unable to read runtime metadata", binding, error);
+    return c.json({ language });
+  }
 });
 
 app.post("/api/run", async (c) => {
@@ -76,6 +97,7 @@ app.post("/api/run", async (c) => {
       timeout: 15000,
     });
     const response: RunResponse = {
+      engine: result.engine,
       stdout: result.logs.stdout,
       stderr: result.logs.stderr,
       results: result.results.reduce<string[]>((acc, entry) => {

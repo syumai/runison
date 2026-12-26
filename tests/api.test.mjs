@@ -19,7 +19,9 @@ for (const [language, config] of Object.entries(languages)) {
       assert.equal(res.status, 201);
       const { id } = await res.json();
       const info = await fetch(base + "/api/rooms/" + id);
-      assert.deepEqual(await info.json(), { language });
+      const metadata = await info.json();
+      assert.equal(metadata.language, language);
+      assert.match(metadata.engine, /^\S+ \d/);
       const run = await post("/api/run", {
         roomId: id,
         language: "unknown",
@@ -27,6 +29,7 @@ for (const [language, config] of Object.entries(languages)) {
       });
       assert.equal(run.status, 200);
       const output = await run.json();
+      assert.equal(output.engine, metadata.engine);
       assert.equal(output.error, undefined);
       assert.deepEqual(output.stdout, ["Hello, Runison!"]);
       assert.deepEqual(output.results, []);
@@ -36,7 +39,7 @@ for (const [language, config] of Object.entries(languages)) {
 
 test("legacy links and requests default to JavaScript", async () => {
   const room = await fetch(base + "/api/rooms/legacy-js");
-  assert.deepEqual(await room.json(), { language: "javascript" });
+  assert.equal((await room.json()).language, "javascript");
   const run = await post("/api/run", { code: "console.log(42)" });
   assert.deepEqual((await run.json()).stdout, ["42"]);
 });
