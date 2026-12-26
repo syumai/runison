@@ -254,6 +254,7 @@ export function typescript(
         { hoverTime: 300, hideOnChange: true },
       ),
       autocompletion({
+        interactionDelay: 0,
         override: [
           async (ctx) => {
             const word = ctx.matchBefore(/[\p{L}\p{N}_$]+/u);

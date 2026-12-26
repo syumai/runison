@@ -34,7 +34,7 @@ pnpm test
 
 Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worker when you open a TypeScript room. The first visit downloads about 14 MB of compiler assets. Other languages skip this download. You can edit while the compiler loads.
 
-- Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
+- Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Press Tab or Enter to accept the selected suggestion. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
 - Open Problems next to Output to see TypeScript diagnostics. Select a row to jump to the affected code. Type errors allow execution. Syntax errors prevent it.
 - Each room contains a single script with strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. ES module imports and exports, npm dependencies, browser APIs and TSX are unavailable.
 - Yjs shares the original TypeScript. Run compiles the current snapshot and submits JavaScript to the existing SpiderMonkey sandbox. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.

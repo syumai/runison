@@ -25,6 +25,7 @@ import { editorTheme } from "./editor-theme.ts";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 import { showMinimap } from "@replit/codemirror-minimap";
 import {
+  acceptCompletion,
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
@@ -110,7 +111,7 @@ export function connect(
       }),
       indentOnInput(),
       closeBrackets(),
-      compiler?.extensions ?? autocompletion(),
+      compiler?.extensions ?? autocompletion({ interactionDelay: 0 }),
       search({ top: true }),
       EditorView.updateListener.of(({ state, startState }) => {
         if (searchPanelOpen(state) !== searchPanelOpen(startState))
@@ -150,6 +151,7 @@ export function connect(
       bracketMatching(),
       modes[language](),
       yCollab(text, awareness),
+      Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
       Prec.high(keymap.of(yUndoManagerKeymap)),
       keymap.of([
         ...closeBracketsKeymap,

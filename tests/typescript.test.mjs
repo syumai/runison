@@ -48,9 +48,16 @@ test("TypeScript tools follow local and remote edits and run the current emitted
     .filter({ hasText: "name" })
     .first()
     .waitFor();
-  await host.keyboard.press("Escape");
-  await host.keyboard.press("Backspace");
-  await host.keyboard.press("ArrowLeft");
+  await host.keyboard.press("Tab");
+  const lastLine = starter.locator(".cm-line").last();
+  assert.equal(await lastLine.textContent(), "user.name");
+  await host.locator(".cm-tooltip-autocomplete").waitFor({ state: "hidden" });
+  await host.keyboard.press("Tab");
+  assert.equal(await lastLine.textContent(), "  user.name");
+  await host.keyboard.press("Shift+Tab");
+  assert.equal(await lastLine.textContent(), "user.name");
+  await host.keyboard.press("Home");
+  await host.keyboard.press("ArrowRight");
   await host.keyboard.press("F12");
   await host.locator(".position").filter({ hasText: "Ln 1, Col 7" }).waitFor();
 
