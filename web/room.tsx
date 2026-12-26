@@ -21,7 +21,7 @@ import { Logo } from "./language.tsx";
 import type { Preferences } from "./preferences.tsx";
 import { connect } from "./editor.ts";
 import "./room.css";
-import type { CompilerState } from "./typescript.ts";
+import type { CompilerState, Problem } from "./typescript.ts";
 import { version } from "typescript/package.json";
 
 type Snapshot = {
@@ -116,7 +116,9 @@ function Workspace({
   const [wrap, setWrap] = useState(() => localStorage.runisonWrap === "true");
   // Older versions saved the default as "true" even without a user choice.
   const [map, setMap] = useState(() => localStorage.runisonMinimap === "shown");
-  const [expanded, expand] = useState(false);
+  const [panel, setPanel] = useState<"auto" | "output" | "problems" | "closed">(
+    "auto",
+  );
   const [synced, sync] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
   const [engine, setEngine] = useState(initialEngine);
@@ -124,7 +126,20 @@ function Workspace({
   const runtime = engine?.split(" / ")[0];
   const ts = language === "typescript";
   const [compiler, setCompiler] = useState<CompilerState>("loading");
-  const [count, setCount] = useState(0);
+  const [problems, setProblems] = useState<Problem[]>([]);
+  const showingProblems =
+    panel === "problems" || (panel === "auto" && problems.length > 0);
+  const expanded = panel === "output" || showingProblems;
+  function togglePanel(target: "output" | "problems") {
+    const visible =
+      target === "problems" ? showingProblems : panel === "output";
+    if (visible) setPanel(problems.length ? "closed" : "auto");
+    else setPanel(target);
+  }
+  useEffect(() => {
+    if (!problems.length)
+      setPanel((current) => (current === "closed" ? "auto" : current));
+  }, [problems.length]);
   const [running, setRunning] = useState(false);
   const canRun = synced && !running && (!ts || compiler === "ready");
   const [result, setResult] = useState<Snapshot>();
@@ -141,7 +156,7 @@ function Workspace({
       setPosition,
       setSearchOpen,
       setCompiler,
-      setCount,
+      setProblems,
     );
     editor.current = session;
     return () => {
@@ -164,7 +179,7 @@ function Workspace({
   async function run() {
     if (!canRun || !editor.current) return;
     const code = editor.current.read();
-    expand(true);
+    setPanel("output");
     setRunning(true);
     try {
       const js = await (editor.current.compile?.(code) ?? code);
@@ -232,8 +247,10 @@ function Workspace({
     window.addEventListener("keydown", shortcut, true);
     return () => window.removeEventListener("keydown", shortcut, true);
   });
-  const resize = (value: number) =>
+  const resize = (value: number) => {
+    if (showingProblems) setPanel("problems");
     setHeight(Math.max(90, Math.min(window.innerHeight * 0.55, value)));
+  };
   return (
     <main className="workspace" data-language={language}>
       <div className="editor-bar">
@@ -316,11 +333,12 @@ function Workspace({
           <div
             className="grip"
             role="separator"
-            aria-label="Resize output"
+            aria-label={showingProblems ? "Resize problems" : "Resize output"}
             tabIndex={0}
             onKeyDown={(e) => {
-              if (e.key === "ArrowUp") resize(height + 20);
-              if (e.key === "ArrowDown") resize(height - 20);
+              const current = e.currentTarget.nextElementSibling!.clientHeight;
+              if (e.key === "ArrowUp") resize(current + 20);
+              if (e.key === "ArrowDown") resize(current - 20);
             }}
             onPointerDown={(e) =>
               e.currentTarget.setPointerCapture(e.pointerId)
@@ -336,45 +354,104 @@ function Workspace({
             <GripHorizontal />
           </div>
         )}
-        <div className="output" style={{ height: expanded ? height : 38 }}>
+        <div
+          className="output"
+          style={{
+            height: !expanded ? 38 : panel === "auto" ? "auto" : height,
+            maxHeight:
+              panel === "auto" && expanded ? "min(170px, 45%)" : undefined,
+          }}
+        >
           <div className="outputbar">
             <button
               className="toggle"
-              aria-expanded={expanded}
+              aria-expanded={panel === "output"}
               aria-controls="output"
-              onClick={() => expand(!expanded)}
+              onClick={() => togglePanel("output")}
             >
-              {expanded ? <ChevronDown /> : <ChevronUp />}
+              {panel === "output" ? <ChevronDown /> : <ChevronUp />}
               <Terminal />
               Output
             </button>
+            {ts && compiler === "ready" && (
+              <button
+                className="toggle ts-problems"
+                aria-controls="problems"
+                aria-expanded={showingProblems}
+                onClick={() => togglePanel("problems")}
+              >
+                {showingProblems ? <ChevronDown /> : <ChevronUp />}
+                Problems{" "}
+                <span
+                  className="problem-count"
+                  data-errors={problems.length > 0}
+                >
+                  {problems.length}
+                </span>
+              </button>
+            )}
             <span role="status">{running ? "Running…" : ""}</span>
-            <button
-              onClick={() => copy("run")}
-              title="Copy code and output (Ctrl+Shift+C)"
-            >
-              {feedback === "run" ? (
-                <>
-                  <Check />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy />
-                  Copy run
-                </>
-              )}
-            </button>
-            <button
-              aria-label="Clear output"
-              onClick={() => setResult(undefined)}
-            >
-              <Trash2 />
-            </button>
+            {!showingProblems && (
+              <>
+                <button
+                  className="copy-run"
+                  aria-label="Copy run"
+                  onClick={() => copy("run")}
+                  title="Copy code and output (Ctrl+Shift+C)"
+                >
+                  {feedback === "run" ? (
+                    <>
+                      <Check />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy />
+                      Copy run
+                    </>
+                  )}
+                </button>
+                <button
+                  aria-label="Clear output"
+                  onClick={() => setResult(undefined)}
+                >
+                  <Trash2 />
+                </button>
+              </>
+            )}
           </div>
+          {ts && (
+            <div
+              id="problems"
+              hidden={!showingProblems}
+              aria-label="TypeScript problems"
+              role="region"
+            >
+              {problems.length === 0 ? (
+                <div className="empty">No problems found.</div>
+              ) : (
+                problems.map((problem, index) => (
+                  <button
+                    key={index}
+                    className="problem"
+                    onClick={problem.select}
+                  >
+                    <CircleX aria-hidden="true" />
+                    <span className="problem-code">
+                      {problem.code === null ? "Runison" : "TS" + problem.code}
+                    </span>
+                    <span className="problem-message">{problem.message}</span>
+                    <span className="problem-location">
+                      Ln {problem.line}, Col {problem.column}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
           <pre
             id="output"
-            hidden={!expanded}
+            hidden={panel !== "output"}
             aria-live="polite"
             className={result?.failed ? "failed" : !result ? "empty" : ""}
           >
@@ -390,21 +467,10 @@ function Workspace({
         <span className={synced ? "online" : ""}>
           {synced ? "Connected" : "Connecting…"}
         </span>
-        {ts &&
-          (compiler === "ready" ? (
-            <button
-              className="ts-problems"
-              data-errors={count > 0}
-              title="Toggle TypeScript problems"
-              onClick={() => editor.current?.problems()}
-            >
-              <CircleX aria-hidden="true" /> {count}
-            </button>
-          ) : compiler === "loading" ? (
-            <span role="status">Loading TS…</span>
-          ) : (
-            <button onClick={() => location.reload()}>TS failed · Retry</button>
-          ))}
+        {ts && compiler === "loading" && <span role="status">Loading TS…</span>}
+        {ts && compiler === "failed" && (
+          <button onClick={() => location.reload()}>TS failed · Retry</button>
+        )}
         <button
           className="position"
           title="Go to line"

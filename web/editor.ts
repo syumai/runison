@@ -48,7 +48,7 @@ import { WebsocketProvider } from "y-websocket";
 import { Doc } from "yjs";
 import type { Language } from "../shared/languages.ts";
 
-import { typescript, type CompilerState } from "./typescript.ts";
+import { typescript, type CompilerState, type Problem } from "./typescript.ts";
 
 const modes = {
   typescript: () => javascript({ typescript: true }),
@@ -66,10 +66,10 @@ export function connect(
   onPosition: (position: string) => void,
   onSearch: (open: boolean) => void,
   onCompiler: (state: CompilerState) => void,
-  onCount: (count: number) => void,
+  onProblems: (problems: Problem[]) => void,
 ) {
   const compiler =
-    language === "typescript" ? typescript(onCompiler, onCount) : null;
+    language === "typescript" ? typescript(onCompiler, onProblems) : null;
   const doc = new Doc();
   const text = doc.getText("codemirror");
   const provider = new WebsocketProvider(
@@ -236,7 +236,6 @@ export function connect(
         ],
       });
     },
-    problems: () => compiler?.problems(view),
     compile: compiler?.compile,
     read: () => view.state.doc.toString(),
     destroy() {

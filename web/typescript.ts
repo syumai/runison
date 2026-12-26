@@ -1,10 +1,5 @@
 import { autocompletion, type Completion } from "@codemirror/autocomplete";
-import {
-  linter,
-  openLintPanel,
-  closeLintPanel,
-  type Diagnostic,
-} from "@codemirror/lint";
+import { linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect, StateField } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import {
@@ -17,8 +12,29 @@ import {
 import type { Request } from "./compiler.worker.ts";
 
 export type CompilerState = "loading" | "failed" | "ready";
+type Issue = Pick<Diagnostic, "from" | "to" | "severity" | "message"> & {
+  code: number | null;
+};
+export type Problem = Issue & {
+  line: number;
+  column: number;
+  select: () => void;
+};
+
+function renderIssue(issue: Issue) {
+  const text = document.createElement("span");
+  text.textContent = issue.message;
+  if (issue.code !== null) {
+    const code = document.createElement("span");
+    code.className = "ts-code";
+    code.textContent = " ts(" + issue.code + ")";
+    text.append(code);
+  }
+  return text;
+}
+
 type Results = {
-  diagnostics: Diagnostic[];
+  diagnostics: Issue[];
   hover: string | null;
   signature: string | null;
   definition: number | null;
@@ -52,7 +68,7 @@ function info(pos: number, text: string, end?: number): Tooltip {
 
 export function typescript(
   onState: (state: CompilerState) => void,
-  onCount: (count: number) => void,
+  onProblems: (problems: Problem[]) => void,
 ) {
   const worker = new Worker(new URL("./compiler.worker.ts", import.meta.url), {
     type: "module",
@@ -126,9 +142,7 @@ export function typescript(
   return {
     close,
     compile: (code: string) => ask("emit", code),
-    problems(view: EditorView) {
-      if (!closeLintPanel(view)) openLintPanel(view);
-    },
+
     extensions: [
       hint,
       EditorView.updateListener.of(
@@ -189,8 +203,29 @@ export function typescript(
             () => null,
           );
           if (!issues || closed || view.state.doc !== doc) return [];
-          onCount(issues.length);
-          return issues;
+          onProblems(
+            issues.map((issue) => {
+              const { from, to } = issue;
+              const line = doc.lineAt(from);
+              return {
+                ...issue,
+                line: line.number,
+                column: from - line.from + 1,
+                select() {
+                  if (closed || view.state.doc !== doc) return;
+                  view.dispatch({
+                    selection: { anchor: to, head: from },
+                    effects: EditorView.scrollIntoView(from, { y: "center" }),
+                  });
+                  view.focus();
+                },
+              };
+            }),
+          );
+          return issues.map((issue) => ({
+            ...issue,
+            renderMessage: () => renderIssue(issue),
+          }));
         },
         { delay: 270 },
       ),
@@ -216,7 +251,7 @@ export function typescript(
             word.to,
           );
         },
-        { hoverTime: 300 },
+        { hoverTime: 300, hideOnChange: true },
       ),
       autocompletion({
         override: [

@@ -62,11 +62,24 @@ test("TypeScript tools follow local and remote edits and run the current emitted
     '// 🦊 日本語\nconst a: number = "oops";\nconsole.log(Array.of<number>(42));',
   );
   await problems.filter({ hasText: "1" }).waitFor();
+  assert.equal(await host.locator("pre").isVisible(), true);
+  const guestRow = guest.locator(".problem").filter({ hasText: "TS2322" });
+  await guestRow.waitFor();
+  assert.match(await guestRow.innerText(), /Ln 2, Col 7/);
+  assert.equal(
+    await guestRow.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    true,
+  );
+  await host.locator(".cm-lintRange-error").first().hover();
+  const tooltip = host.locator(".cm-tooltip-hover");
+  await tooltip.getByText("ts(2322)").waitFor();
+  await tooltip.getByText("a: number").waitFor();
   await problems.click();
   await host
-    .locator(".cm-panel-lint")
+    .locator("#problems")
     .getByText(/TS2322/)
-    .waitFor();
+    .click();
+  await host.locator(".position").filter({ hasText: "Ln 2, Col 7" }).waitFor();
   await problems.click();
   await run.click();
   await host.locator("pre").getByText("[42]", { exact: true }).waitFor();
@@ -78,6 +91,7 @@ test("TypeScript tools follow local and remote edits and run the current emitted
   await replace(guest, "console.log(await Promise.resolve(55))");
   await starter.getByText("55").waitFor();
   await problems.filter({ hasText: "0" }).waitFor();
+  await guest.locator("#problems").waitFor({ state: "hidden" });
   await run.click();
   await host.locator("pre").getByText("55", { exact: true }).waitFor();
   await replace(host, "const a: = ;");

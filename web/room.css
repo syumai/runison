@@ -268,6 +268,10 @@
   font-size: 11px;
   color: var(--ink);
 }
+.outputbar .toggle[aria-expanded="false"] {
+  color: var(--muted);
+  border-color: transparent;
+}
 .outputbar [role="status"] {
   margin-right: auto;
   color: var(--muted);
@@ -276,7 +280,7 @@
 .outputbar button:hover {
   color: var(--primary);
 }
-.output:has([aria-expanded="false"]) {
+.output:not(:has([aria-expanded="true"])) {
   border-top: 1px solid var(--line);
 }
 .output pre {
@@ -459,16 +463,85 @@
   color: var(--muted);
   font-weight: 450;
 }
-.status .ts-problems {
-  gap: 4px;
+.problem-count {
+  font-size: 11px;
+  line-height: 17px;
+  padding: 0 6px;
+  min-width: 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  background: var(--hover);
+  font-variant-numeric: tabular-nums;
 }
-.ts-problems[data-errors="true"] {
+.problem-count[data-errors="true"] {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 11%, transparent);
+}
+#problems {
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+#problems .empty {
+  padding: 12px 20px;
+}
+.problem {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 16px auto 1fr auto;
+  gap: 9px;
+  padding: 9px 20px;
+  text-align: left;
+  align-items: baseline;
+  line-height: 1.55;
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.problem + .problem {
+  border-top: 1px solid var(--line);
+}
+.problem:hover,
+.problem:focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+.problem svg.lucide {
+  width: 15px;
+  height: 15px;
+  align-self: start;
+  margin-top: 3px;
   color: var(--danger);
 }
-.ts-problems svg.lucide {
-  width: 13px;
-  height: 13px;
+.problem-code,
+.problem-location {
+  font: 12px/1.5 var(--mono);
+  white-space: nowrap;
 }
+.problem-code {
+  color: var(--danger);
+  font-weight: 600;
+}
+.problem-location,
+.ts-code {
+  color: var(--muted);
+}
+.editor .cm-tooltip:has(.cm-tooltip-lint) {
+  max-width: min(510px, 85vw);
+  overflow-wrap: anywhere;
+  max-height: 40dvh;
+  overflow: auto;
+}
+.editor .cm-tooltip-lint .cm-diagnostic {
+  padding: 7px 10px;
+  margin: 0;
+  border: 0;
+}
+.editor .cm-tooltip-lint .cm-diagnostic + .cm-diagnostic,
+.editor .cm-tooltip-lint + .ts-info {
+  border-top: 1px solid var(--line);
+}
+.editor .cm-tooltip:has(.cm-tooltip-lint),
 .editor .cm-tooltip:has(.ts-info),
 .editor .cm-tooltip-autocomplete {
   border-radius: 6px;
@@ -490,14 +563,34 @@
   background: var(--soft);
   color: var(--ink);
 }
-.editor .cm-panel-lint {
-  background: var(--surface);
-  color: var(--ink);
-  max-height: 25dvh;
+@media (max-width: 650px) {
+  .problem {
+    padding: 7px 12px;
+    grid-template-columns: 14px 1fr auto;
+    gap: 3px 7px;
+  }
+  .problem-message {
+    grid-row: 2;
+    grid-column: 2/-1;
+  }
+  [data-language="typescript"] .outputbar {
+    gap: 3px;
+  }
+  [data-language="typescript"] .outputbar button {
+    gap: 4px;
+    padding: 4px;
+  }
+  [data-language="typescript"] .copy-run {
+    font-size: 0;
+    gap: 0;
+  }
 }
 @media (max-width: 420px) {
-  [data-language="typescript"] .position {
+  [data-language="typescript"]:has(.status [role="status"]) .position {
     display: none;
+  }
+  [data-language="typescript"] .outputbar [role="status"] {
+    font-size: 0;
   }
 }
 @media (max-width: 360px) {

@@ -143,17 +143,19 @@ async function perform({ action, code, pos }: Request) {
     .map((d) => ({
       from: Math.max(0, d.pos),
       to: Math.max(0, d.end),
-      message: "TS" + d.code + ": " + d.text,
+      code: d.code as number | null,
+      message: d.text,
       severity: d.category === 1 ? ("error" as const) : ("warning" as const),
     }));
   if (module)
     issues.unshift({
       from: module === true ? 0 : Math.max(0, module.pos),
       to: module === true ? 0 : module.end,
+      code: null,
       message: unsupported,
       severity: "error",
     });
-  return issues;
+  return issues.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
 compiler.then(
