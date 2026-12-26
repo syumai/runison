@@ -47,6 +47,7 @@ import {
 } from "y-codemirror.next";
 import { WebsocketProvider } from "y-websocket";
 import { Doc } from "yjs";
+import { editorHistory } from "./history.ts";
 import type { Language } from "../shared/languages.ts";
 
 import { typescript, type CompilerState, type Problem } from "./typescript.ts";
@@ -73,6 +74,7 @@ export function connect(
     language === "typescript" ? typescript(onCompiler, onProblems) : null;
   const doc = new Doc();
   const text = doc.getText("codemirror");
+  const undoManager = editorHistory(text);
   const provider = new WebsocketProvider(
     (location.protocol === "https:" ? "wss" : "ws") +
       "://" +
@@ -150,7 +152,7 @@ export function connect(
       highlightActiveLineGutter(),
       bracketMatching(),
       modes[language](),
-      yCollab(text, awareness),
+      yCollab(text, awareness, { undoManager }),
       Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
       Prec.high(keymap.of(yUndoManagerKeymap)),
       keymap.of([
@@ -209,9 +211,11 @@ export function connect(
         view.dispatch({ effects: bindings.reconfigure([]) });
         return;
       }
-      void import("@replit/codemirror-vim").then(({ vim }) => {
+      void import("./vim.ts").then(({ vimBindings }) => {
         if (!disposed && vimMode)
-          view.dispatch({ effects: bindings.reconfigure(vim()) });
+          view.dispatch({
+            effects: bindings.reconfigure(vimBindings(undoManager)),
+          });
       });
     },
     find: () => openSearchPanel(view),

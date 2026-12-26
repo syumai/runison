@@ -166,3 +166,94 @@ test("editor controls fold code, search it and retain layout preferences", async
   await page.getByLabel("Minimap").click();
   await minimap.waitFor({ state: "hidden" });
 });
+
+test("Vim undo and redo share local Yjs history without rolling back a collaborator", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const guest = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(8000);
+  guest.setDefaultTimeout(8000);
+  const keys = page.keyboard;
+  const editor = page.locator(".cm-content");
+  const first = editor.locator(".cm-line").first();
+  const toggle = async (enabled) => {
+    await page.getByRole("button", { name: "Personal settings" }).click();
+    await page.getByLabel("Vim mode").setChecked(enabled);
+    await page.getByText("Save settings").click();
+    await page
+      .locator(".cm-vimMode")
+      .waitFor({ state: enabled ? "visible" : "hidden" });
+    await editor.focus();
+  };
+  await page.goto("http://localhost:8787/");
+  await page.getByText("Create room").click();
+  await page.getByText("Connected").waitFor();
+  await toggle(true);
+  const original = await first.textContent();
+  await keys.type("gg0iU");
+  // Pause beyond the default 500 ms Yjs capture interval.
+  await page.waitForTimeout(600);
+  await keys.type("uu");
+  await keys.press("Escape");
+  assert.equal(await first.textContent(), "Uuu" + original);
+  await keys.type("u");
+  assert.equal(await first.textContent(), original);
+  await keys.press("Control+r");
+  assert.equal(await first.textContent(), "Uuu" + original);
+  await keys.type("0vllu");
+  assert.equal(await first.textContent(), "uuu" + original);
+  await keys.type("u");
+  assert.equal(await first.textContent(), "Uuu" + original);
+  await keys.type("0xx");
+  assert.equal(await first.textContent(), "u" + original);
+  await keys.type("2u");
+  assert.equal(await first.textContent(), "Uuu" + original);
+  await keys.type(":undo");
+  await keys.press("Enter");
+  assert.equal(await first.textContent(), original);
+  await keys.type(":redo");
+  await keys.press("Enter");
+  assert.equal(await first.textContent(), "Uuu" + original);
+  await toggle(false);
+  await keys.press("ControlOrMeta+z");
+  assert.equal(await first.textContent(), original);
+  await toggle(true);
+  await keys.type("gg0cwlet");
+  await keys.press("Escape");
+  assert.equal(await first.textContent(), original.replace("const", "let"));
+  await guest.goto(page.url());
+  // A remote cursor can split the token into two spans.
+  const syncedWord = (word) =>
+    guest.waitForFunction((expected) => {
+      const line = document.querySelector(".cm-line")?.cloneNode(true);
+      if (!line) return false;
+      line
+        .querySelectorAll(".cm-ySelectionCaret,.cm-ySelectionInfo")
+        .forEach((el) => el.remove());
+      return line.textContent
+        .replaceAll("\u2060", "")
+        .startsWith(expected + " ");
+    }, word);
+  await guest.getByText("Connected").waitFor();
+  await syncedWord("let");
+  await guest.locator(".cm-line").nth(1).click();
+  await guest.keyboard.press("End");
+  await guest.keyboard.insertText("// remote edit");
+  const remote = page
+    .locator(".cm-content")
+    .getByText(/remote edit/)
+    .last();
+  await remote.waitFor();
+  await editor.focus();
+  await keys.type("u");
+  assert.equal(await first.textContent(), original);
+  assert.ok(await remote.isVisible());
+  await syncedWord("const");
+  await keys.press("Control+r");
+  await syncedWord("let");
+  assert.ok(await remote.isVisible());
+  assert.deepEqual(errors, []);
+});
