@@ -9,6 +9,7 @@ import {
   showTooltip,
   type Tooltip,
 } from "@codemirror/view";
+import { displayTypes, typeLabels, typeQueries } from "./type-queries.ts";
 import type { Request } from "./compiler.worker.ts";
 
 export type CompilerState = "loading" | "failed" | "ready";
@@ -34,7 +35,7 @@ function renderIssue(issue: Issue) {
 }
 
 type Results = {
-  diagnostics: Issue[];
+  diagnostics: { issues: Issue[]; types: (string | null)[] };
   hover: string | null;
   signature: string | null;
   definition: number | null;
@@ -113,6 +114,7 @@ export function typescript(
     action: K,
     code: string,
     pos = 0,
+    queries?: number[],
   ): Promise<Results[K]> {
     return new Promise((resolve, reject) => {
       if (closed) return reject(new Error("TypeScript unavailable"));
@@ -121,7 +123,7 @@ export function typescript(
         resolve: (value) => resolve(value as Results[K]),
         reject,
       });
-      worker.postMessage({ id, action, code, pos } satisfies Request);
+      worker.postMessage({ id, action, code, pos, queries } satisfies Request);
     });
   }
 
@@ -145,6 +147,7 @@ export function typescript(
 
     extensions: [
       hint,
+      typeLabels,
       EditorView.updateListener.of(
         ({ view, state, docChanged, selectionSet }) => {
           if (!docChanged && !selectionSet) return;
@@ -198,11 +201,25 @@ export function typescript(
       ]),
       linter(
         async (view) => {
-          const { doc } = view.state;
-          const issues = await ask("diagnostics", doc.toString()).catch(
-            () => null,
-          );
-          if (!issues || closed || view.state.doc !== doc) return [];
+          const { state } = view;
+          const { doc } = state;
+          const queries = typeQueries(state);
+          const result = await ask(
+            "diagnostics",
+            doc.toString(),
+            0,
+            queries.map((q) => q.target),
+          ).catch(() => null);
+          if (
+            !result ||
+            closed ||
+            view.state.doc !== doc ||
+            state.tabSize !== view.state.tabSize
+          )
+            return [];
+          const { issues, types } = result;
+          if (queries.length || state.field(typeLabels).size)
+            view.dispatch({ effects: displayTypes(queries, types) });
           onProblems(
             issues.map((issue) => {
               const { from, to } = issue;
@@ -227,7 +244,12 @@ export function typescript(
             renderMessage: () => renderIssue(issue),
           }));
         },
-        { delay: 270 },
+        {
+          delay: 270,
+          needsRefresh: (u) =>
+            u.startState.tabSize !== u.state.tabSize ||
+            syntaxTree(u.startState) !== syntaxTree(u.state),
+        },
       ),
       hoverTooltip(
         async (view, pos, side) => {

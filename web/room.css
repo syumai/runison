@@ -333,21 +333,19 @@
   gap: 20px;
   font-variant-numeric: tabular-nums;
 }
-.vim-mode {
-  font: 600 11px/17px var(--mono);
-  background: var(--soft);
-  color: var(--primary);
-  padding: 0 6px;
+.status .vim-mode {
   white-space: nowrap;
-  border-radius: 4px;
 }
-.vim-mode[data-mode="INSERT"] {
-  color: light-dark(#11684f, #89dabc);
-  background: light-dark(#e0f6eb, #183932);
-}
-.vim-mode[data-mode^="VISUAL"] {
-  color: light-dark(#7542a0, #e1bbff);
-  background: light-dark(#f3eafe, #412858);
+.editor .ts-query {
+  margin-left: 0.5ch;
+  padding: 0 0.35ch;
+  color: var(--ink);
+  background: var(--hover);
+  border-radius: 3px;
+  font: 12px/1.35 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
 }
 .status > span:first-child {
   margin-right: auto;
@@ -648,9 +646,5 @@
   .status:has(.vim-mode) > span:first-child {
     font-size: 0;
     gap: 0;
-  }
-  .status .vim-mode {
-    font-size: 10px;
-    padding: 0 4px;
   }
 }

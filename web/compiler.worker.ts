@@ -60,9 +60,15 @@ let snapshot: Snapshot | undefined;
 let previous: string | undefined;
 type Action =
   "diagnostics" | "hover" | "signature" | "complete" | "definition" | "emit";
-export type Request = { id: number; action: Action; code: string; pos: number };
+export type Request = {
+  id: number;
+  action: Action;
+  code: string;
+  pos: number;
+  queries?: number[];
+};
 
-async function perform({ action, code, pos }: Request) {
+async function perform({ action, code, pos, queries }: Request) {
   const { api, transport } = await compiler;
   if (!snapshot || code !== previous) {
     transport.setFile(file, code);
@@ -155,7 +161,16 @@ async function perform({ action, code, pos }: Request) {
       message: unsupported,
       severity: "error",
     });
-  return issues.sort((a, b) => a.from - b.from || a.to - b.to);
+  // Resolve all // ^? positions in the same snapshot as the diagnostics.
+  const types = queries?.length
+    ? checker
+        .getTypeAtPosition(file, queries)
+        .map((t) => (t ? checker.typeToString(t) : null))
+    : [];
+  return {
+    issues: issues.sort((a, b) => a.from - b.from || a.to - b.to),
+    types,
+  };
 }
 
 compiler.then(

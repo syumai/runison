@@ -33,9 +33,11 @@ export function vimBindings(
         onMode(
           dialog?.querySelector("input")
             ? dialog.textContent?.trim().startsWith(":")
-              ? "COMMAND"
-              : "SEARCH"
-            : (cm.state.vim?.mode || "normal").toUpperCase(),
+              ? "Command"
+              : "Search"
+            : (cm.state.vim?.mode || "normal").replace(/\b\w/g, (c) =>
+                c.toUpperCase(),
+              ),
         );
       };
       report();

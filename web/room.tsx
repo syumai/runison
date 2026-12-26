@@ -112,7 +112,7 @@ function Workspace({
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<ReturnType<typeof connect> | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [mode, setMode] = useState("NORMAL");
+  const [mode, setMode] = useState("Normal");
   const [position, setPosition] = useState("Ln 1, Col 1");
   const [wrap, setWrap] = useState(() => localStorage.runisonWrap === "true");
   // Older versions saved the default as "true" even without a user choice.
@@ -486,13 +486,8 @@ function Workspace({
           </span>
         )}
         {prefs.vimMode && (
-          <span
-            className="vim-mode"
-            role="status"
-            title="Vim mode"
-            data-mode={mode}
-          >
-            {mode}
+          <span className="vim-mode" role="status" title="Vim mode">
+            Vim · {mode}
           </span>
         )}
         <span className="width">Spaces: {prefs.tabSize}</span>

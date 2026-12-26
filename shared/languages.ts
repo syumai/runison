@@ -8,7 +8,7 @@ export const languages = {
     name: "TypeScript",
     binding: "JAVASCRIPT",
     sample:
-      'interface User { name: string }\n\nconst greet = (user: User) => `Hello, ${user.name}!`;\nconsole.log(greet({ name: "Runison" }));\n',
+      'interface User { name: string }\n\nconst greet = (user: User) => `Hello, ${user.name}!`;\n//    ^?\nconsole.log(greet({ name: "Runison" }));\n',
   },
   python: {
     name: "Python",

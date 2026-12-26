@@ -147,3 +147,53 @@ test("only TypeScript loads Wasm and a failed download leaves the editor usable"
   await page.getByText("Connected").waitFor();
   await page.locator(".cm-content").getByText("saved").waitFor();
 });
+
+test("TypeScript query comments show inferred types locally and follow remote edits", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const host = await browser.newPage({
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const guest = await browser.newPage();
+  host.setDefaultTimeout(10000);
+  guest.setDefaultTimeout(10000);
+  await host.goto(base);
+  await host.getByText("TypeScript", { exact: true }).click();
+  await host.getByText("Create room").click();
+  await host.getByText("Connected").waitFor();
+  const labels = host.locator(".ts-query");
+  await labels.filter({ hasText: "(user: User) => string" }).waitFor();
+  const source = [
+    'const user = { name: "Ada" };',
+    "//    ^?",
+    "const n = user.name;",
+    "//             ^?",
+    "let size = 123;",
+    "// ^?",
+    "const text = `hello",
+    "// ^?",
+    "`;",
+    "console.log(n);",
+  ].join("\n");
+  await replace(host, source);
+  await labels.nth(2).waitFor();
+  assert.deepEqual(await labels.allTextContents(), [
+    "{ name: string; }",
+    "string",
+    "number",
+  ]);
+  await host.locator(".actions .primary").click();
+  await host.locator("pre").getByText("Ada", { exact: true }).waitFor();
+  await host.getByText("Copy run").click();
+  const copy = await host.evaluate(() => navigator.clipboard.readText());
+  assert.ok(copy.includes(source));
+  assert.ok(!copy.includes("name: string"));
+  await guest.goto(host.url());
+  await guest.getByText("Connected").waitFor();
+  await guest.locator(".ts-query").nth(2).waitFor();
+  await replace(guest, source.replace('"Ada"', "123"));
+  await labels.first().filter({ hasText: "name: number" }).waitFor();
+  assert.equal(await labels.nth(1).innerText(), "number");
+  await replace(guest, "let size = 123;");
+  await labels.first().waitFor({ state: "detached" });
+});

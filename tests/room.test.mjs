@@ -190,20 +190,20 @@ test("Vim undo and redo share local Yjs history without rolling back a collabora
   await page.getByText("Connected").waitFor();
   await toggle(true);
   const mode = page.locator(".status .vim-mode");
-  assert.equal(await mode.innerText(), "NORMAL");
+  assert.equal(await mode.innerText(), "Vim · Normal");
   for (const [key, expected] of [
-    ["i", "INSERT"],
-    ["R", "REPLACE"],
-    ["v", "VISUAL"],
-    ["V", "VISUAL LINE"],
-    ["Control+v", "VISUAL BLOCK"],
-    [":", "COMMAND"],
-    ["/", "SEARCH"],
+    ["i", "Vim · Insert"],
+    ["R", "Vim · Replace"],
+    ["v", "Vim · Visual"],
+    ["V", "Vim · Visual Line"],
+    ["Control+v", "Vim · Visual Block"],
+    [":", "Vim · Command"],
+    ["/", "Vim · Search"],
   ]) {
     await keys.press(key);
     assert.equal(await mode.innerText(), expected);
     await keys.press("Escape");
-    assert.equal(await mode.innerText(), "NORMAL");
+    assert.equal(await mode.innerText(), "Vim · Normal");
   }
   const original = await first.textContent();
   await keys.type("gg0iU");
