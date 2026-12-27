@@ -191,9 +191,62 @@ test("TypeScript query comments show inferred types locally and follow remote ed
   await guest.goto(host.url());
   await guest.getByText("Connected").waitFor();
   await guest.locator(".ts-query").nth(2).waitFor();
+  const detail = host.locator(".ts-detail");
+  await labels.first().click();
+  await detail.filter({ hasText: "user: {" }).waitFor();
+  assert.match(await detail.textContent(), /\n +name: string;/);
+  await labels.first().click();
+  await detail.waitFor({ state: "detached" });
+  await labels.nth(1).click();
+  await detail.filter({ hasText: "name: string" }).waitFor();
+  await host.keyboard.press("Escape");
+  await detail.waitFor({ state: "detached" });
+  await labels.first().click();
+  await detail.waitFor();
   await replace(guest, source.replace('"Ada"', "123"));
   await labels.first().filter({ hasText: "name: number" }).waitFor();
+  await detail.waitFor({ state: "detached" });
   assert.equal(await labels.nth(1).innerText(), "number");
   await replace(guest, "let size = 123;");
   await labels.first().waitFor({ state: "detached" });
+});
+
+test("Type details reveal local interfaces, docs and the end of long types on touch screens", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 375, height: 720 },
+  });
+  page.setDefaultTimeout(10000);
+  await page.goto(base);
+  await page.getByText("TypeScript", { exact: true }).click();
+  await page.getByText("Create room").click();
+  await page.getByText("Connected").waitFor();
+  const label = page.locator(".ts-query");
+  const detail = page.locator(".ts-detail");
+  await label.waitFor();
+  await replace(
+    page,
+    [
+      "interface User { name: string; age?: number }",
+      "/** Active account */",
+      'const account: User = { name: "Ada" };',
+      "//    ^?",
+    ].join("\n"),
+  );
+  await label.filter({ hasText: /^User$/ }).tap();
+  await detail.filter({ hasText: "Active account" }).waitFor();
+  assert.match(
+    await detail.textContent(),
+    /account: User[\s\S]+interface User .*age\?: number/,
+  );
+  await page.locator(".cm-content").tap();
+  await detail.waitFor({ state: "detached" });
+  const fields = Array.from({ length: 50 }, (_, i) => "field" + i + ": 0");
+  await replace(page, "const data = {" + fields.join(", ") + "};\n//    ^?");
+  await label.filter({ hasText: "field0" }).tap();
+  await detail.filter({ hasText: "field49: number" }).waitFor();
+  const box = await detail.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 375);
 });

@@ -2,6 +2,8 @@ import {
   API,
   CompletionItemKind,
   SignatureKind,
+  SymbolFlags,
+  TypeFormatFlags,
   type Snapshot,
 } from "typescript/sync";
 import { instantiateWasm, WasmTransport } from "typescript/wasm";
@@ -59,7 +61,13 @@ const compiler = initialize();
 let snapshot: Snapshot | undefined;
 let previous: string | undefined;
 type Action =
-  "diagnostics" | "hover" | "signature" | "complete" | "definition" | "emit";
+  | "diagnostics"
+  | "detail"
+  | "hover"
+  | "signature"
+  | "complete"
+  | "definition"
+  | "emit";
 export type Request = {
   id: number;
   action: Action;
@@ -97,6 +105,31 @@ async function perform({ action, code, pos, queries }: Request) {
         ? " (+" + (signatures.length - 1) + " overloads)"
         : "";
     return checker.signatureToString(signatures[0]) + more;
+  }
+  if (action === "detail") {
+    const type = checker.getTypeAtPosition(file, pos);
+    if (!type) return null;
+    const symbol = checker.getSymbolAtPosition(file, pos);
+    const name = symbol?.name;
+    const text = checker.typeToString(
+      type,
+      undefined,
+      TypeFormatFlags.NoTruncation |
+        TypeFormatFlags.MultilineObjectLiterals |
+        TypeFormatFlags.InTypeAlias,
+    );
+    const parts = [name ? name + ": " + text : text];
+    const definition = type.getSymbol();
+    if (definition && definition.flags & SymbolFlags.Interface) {
+      for (const decl of definition.declarations) {
+        if (decl.path !== file) continue;
+        const node = decl.resolve();
+        if (node) parts.push(code.slice(node.pos, node.end).trim());
+      }
+    }
+    const docs = symbol?.getDocumentationComment(checker);
+    if (docs) parts.push(docs);
+    return parts.join("\n\n");
   }
   if (action === "hover") {
     const type = checker.getTypeAtPosition(file, pos);

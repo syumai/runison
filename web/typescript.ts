@@ -9,7 +9,12 @@ import {
   showTooltip,
   type Tooltip,
 } from "@codemirror/view";
-import { displayTypes, typeLabels, typeQueries } from "./type-queries.ts";
+import {
+  displayTypes,
+  queryDetail,
+  typeLabels,
+  typeQueries,
+} from "./type-queries.ts";
 import type { Request } from "./compiler.worker.ts";
 
 export type CompilerState = "loading" | "failed" | "ready";
@@ -36,6 +41,7 @@ function renderIssue(issue: Issue) {
 
 type Results = {
   diagnostics: { issues: Issue[]; types: (string | null)[] };
+  detail: string | null;
   hover: string | null;
   signature: string | null;
   definition: number | null;
@@ -127,6 +133,9 @@ export function typescript(
     });
   }
 
+  const loadDetail = (code: string, pos: number) =>
+    ask("detail", code, pos).catch(() => null);
+
   async function jump(view: EditorView, pos: number) {
     const { doc } = view.state;
     const at = await ask("definition", doc.toString(), pos).catch(() => null);
@@ -148,6 +157,7 @@ export function typescript(
     extensions: [
       hint,
       typeLabels,
+      queryDetail,
       EditorView.updateListener.of(
         ({ view, state, docChanged, selectionSet }) => {
           if (!docChanged && !selectionSet) return;
@@ -219,7 +229,9 @@ export function typescript(
             return [];
           const { issues, types } = result;
           if (queries.length || state.field(typeLabels).size)
-            view.dispatch({ effects: displayTypes(queries, types) });
+            view.dispatch({
+              effects: displayTypes(queries, types, loadDetail),
+            });
           onProblems(
             issues.map((issue) => {
               const { from, to } = issue;

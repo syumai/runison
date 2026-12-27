@@ -337,15 +337,33 @@
   white-space: nowrap;
 }
 .editor .ts-query {
+  display: inline-block;
+  max-width: min(52ch, 50vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: text-bottom;
+  text-align: left;
   margin-left: 0.5ch;
   padding: 0 0.35ch;
   color: var(--ink);
   background: var(--hover);
   border-radius: 3px;
   font: 12px/1.35 var(--mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   user-select: none;
+}
+.editor .ts-query:hover,
+.editor .ts-query[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.editor .ts-detail.cm-tooltip {
+  max-height: min(45vh, 360px);
+  overflow: auto;
+  padding: 6px 9px;
+  color: var(--ink);
+  user-select: text;
 }
 .status > span:first-child {
   margin-right: auto;
@@ -583,6 +601,7 @@
 }
 .editor .cm-tooltip:has(.cm-tooltip-lint),
 .editor .cm-tooltip:has(.ts-info),
+.editor .cm-tooltip.ts-detail,
 .editor .cm-tooltip-autocomplete {
   border-radius: 6px;
   box-shadow: 0 4px 16px #0c15331c;

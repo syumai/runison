@@ -7,6 +7,8 @@ import {
   type EditorState,
 } from "@codemirror/state";
 import {
+  showTooltip,
+  type Tooltip,
   Decoration,
   EditorView,
   WidgetType,
@@ -46,18 +48,98 @@ export function typeQueries(state: EditorState) {
   return queries;
 }
 
+type LoadDetail = (code: string, pos: number) => Promise<string | null>;
+const inspect = StateEffect.define<Tooltip | null>();
+export const queryDetail = StateField.define<Tooltip | null>({
+  create: () => null,
+  update(value, tr) {
+    if (tr.docChanged || tr.selection) return null;
+    for (const effect of tr.effects)
+      if (effect.is(inspect)) return effect.value;
+    return value;
+  },
+  provide: (field) => showTooltip.from(field),
+});
+
+function toggleDetail(
+  view: EditorView,
+  button: HTMLButtonElement,
+  load: LoadDetail,
+) {
+  const close = () => view.dispatch({ effects: inspect.of(null) });
+  if (button.getAttribute("aria-expanded") === "true") return close();
+  const pos = view.posAtDOM(button);
+  const query = typeQueries(view.state).find((q) => q.at === pos);
+  if (!query) return;
+  const code = view.state.doc.toString();
+  const tooltip: Tooltip = {
+    pos,
+    create() {
+      const dom = document.createElement("div");
+      dom.className = "ts-info ts-detail";
+      dom.textContent = button.textContent;
+      const listeners = new AbortController();
+      const { signal } = listeners;
+      return {
+        dom,
+        mount() {
+          button.setAttribute("aria-expanded", "true");
+          view.dom.ownerDocument.addEventListener(
+            "pointerdown",
+            (event) => {
+              if (
+                !event.composedPath().includes(button) &&
+                !event.composedPath().includes(dom)
+              )
+                close();
+            },
+            { capture: true, signal },
+          );
+          view.dom.ownerDocument.addEventListener(
+            "keydown",
+            (event) => {
+              if (event.key !== "Escape") return;
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            },
+            { capture: true, signal },
+          );
+          load(code, query.target).then((text) => {
+            if (!text || signal.aborted) return;
+            dom.textContent = text;
+            view.requestMeasure();
+          });
+        },
+        destroy() {
+          listeners.abort();
+          button.setAttribute("aria-expanded", "false");
+        },
+      };
+    },
+  };
+  view.dispatch({ effects: inspect.of(tooltip) });
+}
+
 class TypeLabel extends WidgetType {
-  constructor(readonly type: string) {
+  constructor(
+    readonly type: string,
+    readonly load: LoadDetail,
+  ) {
     super();
   }
   eq(other: TypeLabel) {
     return this.type === other.type;
   }
-  toDOM() {
-    const label = document.createElement("span");
+  toDOM(view: EditorView) {
+    const label = document.createElement("button");
+    label.type = "button";
+    label.setAttribute("aria-expanded", "false");
+    label.onmousedown = (event) => event.preventDefault();
+    label.onclick = () => toggleDetail(view, label, this.load);
     label.className = "ts-query";
     label.textContent = this.type;
-    label.title = this.type;
+    label.setAttribute("aria-label", "Type details: " + this.type);
     return label;
   }
 }
@@ -86,6 +168,7 @@ export const typeLabels = StateField.define<DecorationSet>({
 export function displayTypes(
   queries: ReturnType<typeof typeQueries>,
   types: (string | null)[],
+  load: LoadDetail,
 ) {
   return setLabels.of(
     Decoration.set(
@@ -93,7 +176,10 @@ export function displayTypes(
         const type = types[i];
         if (!type) return [];
         return [
-          Decoration.widget({ widget: new TypeLabel(type), side: 1 }).range(at),
+          Decoration.widget({
+            widget: new TypeLabel(type, load),
+            side: 1,
+          }).range(at),
         ];
       }),
     ),
