@@ -2,18 +2,18 @@
 
 [Open Runison](https://runison.syumai.app/)
 
-Runison is a collaborative code playground for JavaScript, TypeScript, Python, Ruby and Perl. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
+Runison is a collaborative code playground for JavaScript, TypeScript, Python, Ruby, Perl and PHP. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
 
 ## Local development
 
-Use Node.js 24 or newer and pnpm 12. The workspace installs the web app and all four runtime Workers together.
+Use Node.js 24 or newer and pnpm 12. The workspace installs the web app and all five runtime Workers together.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://localhost:8787. Wrangler builds the React app with Vite, watches the sources, and runs the Hono gateway and four private runtime Workers locally. For a production frontend build, run `pnpm build`.
+Open http://localhost:8787. Wrangler builds the React app with Vite, watches the sources, and runs the Hono gateway and five private runtime Workers locally. For a production frontend build, run `pnpm build`.
 
 Run these checks in a second terminal with the local server running.
 
@@ -30,6 +30,14 @@ pnpm test
 - In Vim normal mode, use `u` to undo and Ctrl+R to redo your own edits. Vim and regular editing share the same local history.
 - Use Ctrl/Cmd+F for find and replace, Alt+Z for word wrap, or click the line number in the status bar to jump to a line. The minimap is hidden by default. Use the map button to show it on screens at least 900px wide. Wrap and minimap preferences are stored locally.
 - Shift+Enter or Ctrl/Cmd+Enter runs code. Ctrl/Cmd+Shift+C copies the last code and output together. Output opens automatically on each run. Click Output to collapse it or drag the divider to resize it.
+
+## HTML previews
+
+Run a program that prints HTML to see an interactive Preview in any language. Start the output with a tag or a doctype. Use Output to inspect the source. Errors and plain text open in Output. The preview runs inline JavaScript automatically, so review shared code before running it. It uses a sandboxed iframe without same-origin access, with a content policy that blocks external scripts, styles, images and fetch requests. Use inline styles and scripts or data URLs for images.
+
+On wide screens, dock the preview to the right or below the editor. Drag the divider to resize it. Maximize the preview to use the entire workspace. Narrow screens default to a stacked layout. Preview state is local to each browser and resets on each run.
+
+PHP rooms run one script per execution using the experimental sandbox-workers PHP runtime. Use `echo` or a heredoc to emit HTML. The runtime does not support mixed HTML/PHP templates, Composer packages or persistent server state.
 
 ## TypeScript rooms
 

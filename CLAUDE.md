@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-[Runison](https://runison.syumai.app/) is a collaborative code playground for JavaScript, TypeScript, Python, Ruby and Perl. The room URL grants access to read, edit and execute code. Personal editor preferences stay in local storage.
+[Runison](https://runison.syumai.app/) is a collaborative code playground for JavaScript, TypeScript, Python, Ruby, Perl and PHP. The room URL grants access to read, edit and execute code. Personal editor preferences stay in local storage.
 
 ## Development Commands
 
 Use Node.js 24 or newer and pnpm 12 from the repository root.
 
 - `pnpm install --frozen-lockfile` installs the application, sandbox and deployment packages.
-- `pnpm dev` runs the gateway and four sandbox Workers at http://localhost:8787. Wrangler builds the web client with Vite and watches source changes.
+- `pnpm dev` runs the gateway and five sandbox Workers at http://localhost:8787. Wrangler builds the web client with Vite and watches source changes.
 - `pnpm check` checks both TypeScript configurations.
 - `pnpm exec playwright install chromium` installs the browser used by the tests.
 - `pnpm test` runs API, editor and collaboration tests once the local server is ready.
@@ -23,7 +23,7 @@ Use Node.js 24 or newer and pnpm 12 from the repository root.
 - `shared/languages.ts` defines room languages, samples, ID validation and runtime bindings. TypeScript runs the emitted JavaScript in the JavaScript sandbox.
 - `src/worker.ts` routes room creation, metadata, WebSockets and execution with Hono. The gateway selects the runtime from stored room metadata.
 - `src/room.ts` uses y-durableobjects v2 with SQLite and WebSocket hibernation. The legacy `ROOM_IDS` binding derives keys for existing links. Room state lives in `ROOMS`.
-- `sandbox/` contains the four private sandbox-workers entry points. The root `wrangler.toml` configures local development. The cf CLI reads `deploy/cloudflare.config.ts` for gateway deployment.
+- `sandbox/` contains the five private sandbox-workers entry points. The root `wrangler.toml` configures local development. The cf CLI reads `deploy/cloudflare.config.ts` for gateway deployment.
 
 See [README.md](README.md) for deployment commands and the room migration constraints.
 

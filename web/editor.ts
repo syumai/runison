@@ -20,6 +20,7 @@ import {
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { ruby } from "@codemirror/legacy-modes/mode/ruby";
+import { php } from "@codemirror/lang-php";
 import { perl } from "@codemirror/legacy-modes/mode/perl";
 import { editorTheme } from "./editor-theme.ts";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
@@ -53,6 +54,7 @@ const modes = {
   typescript: () => javascript({ typescript: true }),
   javascript,
   python,
+  php,
   ruby: () => StreamLanguage.define(ruby),
   perl: () => StreamLanguage.define(perl),
 };

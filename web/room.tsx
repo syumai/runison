@@ -14,9 +14,15 @@ import {
   Terminal,
   Check,
   GripHorizontal,
+  Columns2,
+  Rows2,
+  Maximize2,
+  Minimize2,
+  Eye,
 } from "lucide-react";
 import { isLanguage, languages, type Language } from "../shared/languages.ts";
 import type { RunResponse } from "../shared/run-types.ts";
+import { Preview } from "./preview.tsx";
 import { Logo } from "./language.tsx";
 import type { Preferences } from "./preferences.tsx";
 import { connect } from "./editor.ts";
@@ -27,9 +33,16 @@ import { version } from "typescript/package.json";
 type Snapshot = {
   code: string;
   output: string;
+  html?: string;
   engine?: string;
   failed: boolean;
 };
+function previewHtml(stdout: string[], results: string[]) {
+  const text = stdout.join("\n").trim() || results.join("\n");
+  if (/^\s*<(?:!doctype\s+html|[a-z][\w-]*(?:\s|\/?>)|!--)/i.test(text))
+    return text;
+}
+
 async function execute(
   roomId: string,
   code: string,
@@ -47,6 +60,7 @@ async function execute(
     await response.json();
   return {
     code: source,
+    html: !error && !stderr.length ? previewHtml(stdout, results) : undefined,
     engine,
     output: [
       ...stdout,
@@ -117,9 +131,9 @@ function Workspace({
   const [wrap, setWrap] = useState(() => localStorage.runisonWrap === "true");
   // Older versions saved the default as "true" even without a user choice.
   const [map, setMap] = useState(() => localStorage.runisonMinimap === "shown");
-  const [panel, setPanel] = useState<"auto" | "output" | "problems" | "closed">(
-    "auto",
-  );
+  const [panel, setPanel] = useState<
+    "auto" | "output" | "preview" | "problems" | "closed"
+  >("auto");
   const [synced, sync] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
   const [engine, setEngine] = useState(initialEngine);
@@ -130,10 +144,27 @@ function Workspace({
   const [problems, setProblems] = useState<Problem[]>([]);
   const showingProblems =
     panel === "problems" || (panel === "auto" && problems.length > 0);
-  const expanded = panel === "output" || showingProblems;
-  function togglePanel(target: "output" | "problems") {
-    const visible =
-      target === "problems" ? showingProblems : panel === "output";
+  const preview = panel === "preview";
+  const expanded = panel === "output" || preview || showingProblems;
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width: 840px)").matches,
+  );
+  useEffect(() => {
+    const query = matchMedia("(min-width: 840px)");
+    const update = () => setWide(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const [dockRight, setDockRight] = useState(
+    () => localStorage.runisonPreviewDock !== "bottom",
+  );
+  const [maximized, maximize] = useState(false);
+  const [width, setWidth] = useState(45);
+  const [previewHeight, setPreviewHeight] = useState(300);
+  const side = preview && wide && dockRight && !maximized;
+  function togglePanel(target: "output" | "problems" | "preview") {
+    maximize(false);
+    const visible = target === "problems" ? showingProblems : panel === target;
     if (visible) setPanel(problems.length ? "closed" : "auto");
     else setPanel(target);
   }
@@ -181,14 +212,20 @@ function Workspace({
   async function run() {
     if (!canRun || !editor.current) return;
     const code = editor.current.read();
-    setPanel("output");
+    if (!preview) setPanel("output");
     setRunning(true);
     try {
       const js = await (editor.current.compile?.(code) ?? code);
       const snapshot = await execute(id, js, code);
       if (snapshot.engine) setEngine(snapshot.engine);
       setResult(snapshot);
+      const showPreview =
+        snapshot.html && !(result?.html && panel === "output");
+      setPanel(showPreview ? "preview" : "output");
+      if (!showPreview) maximize(false);
     } catch (e) {
+      maximize(false);
+      setPanel("output");
       setResult({
         code,
         failed: true,
@@ -226,6 +263,10 @@ function Workspace({
         e.target instanceof HTMLInputElement
       )
         return;
+      if (e.key === "Escape" && maximized) {
+        maximize(false);
+        return;
+      }
       if (e.altKey && e.code === "KeyZ") {
         e.preventDefault();
         setWrap((w) => !w);
@@ -251,6 +292,18 @@ function Workspace({
   });
   const resize = (value: number) => {
     if (showingProblems) setPanel("problems");
+    if (side) {
+      setWidth(
+        (Math.max(400, Math.min(window.innerWidth * 0.68, value)) /
+          window.innerWidth) *
+          100,
+      );
+      return;
+    }
+    if (preview)
+      return setPreviewHeight(
+        Math.max(100, Math.min(window.innerHeight * 0.65, value)),
+      );
     setHeight(Math.max(90, Math.min(window.innerHeight * 0.55, value)));
   };
   return (
@@ -329,16 +382,32 @@ function Workspace({
           </button>
         </div>
       </div>
-      <section className="panel">
+      <section
+        className="panel"
+        data-layout={side ? "right" : preview && maximized ? "full" : "bottom"}
+      >
         <div className="editor" ref={host} />
-        {expanded && (
+        {expanded && !maximized && (
           <div
             className="grip"
             role="separator"
-            aria-label={showingProblems ? "Resize problems" : "Resize output"}
+            aria-orientation={side ? "vertical" : "horizontal"}
+            aria-label={
+              preview
+                ? "Resize preview"
+                : showingProblems
+                  ? "Resize problems"
+                  : "Resize output"
+            }
             tabIndex={0}
             onKeyDown={(e) => {
-              const current = e.currentTarget.nextElementSibling!.clientHeight;
+              const pane = e.currentTarget.nextElementSibling!;
+              if (side) {
+                if (e.key === "ArrowLeft") resize(pane.clientWidth + 20);
+                if (e.key === "ArrowRight") resize(pane.clientWidth - 20);
+                return;
+              }
+              const current = pane.clientHeight;
               if (e.key === "ArrowUp") resize(current + 20);
               if (e.key === "ArrowDown") resize(current - 20);
             }}
@@ -346,11 +415,10 @@ function Workspace({
               e.currentTarget.setPointerCapture(e.pointerId)
             }
             onPointerMove={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId))
-                resize(
-                  e.currentTarget.parentElement!.getBoundingClientRect()
-                    .bottom - e.clientY,
-                );
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const box =
+                e.currentTarget.parentElement!.getBoundingClientRect();
+              resize(side ? box.right - e.clientX : box.bottom - e.clientY);
             }}
           >
             <GripHorizontal />
@@ -359,7 +427,16 @@ function Workspace({
         <div
           className="output"
           style={{
-            height: !expanded ? 38 : panel === "auto" ? "auto" : height,
+            width: side ? width + "%" : undefined,
+            height: preview
+              ? side || maximized
+                ? "100%"
+                : previewHeight
+              : !expanded
+                ? 38
+                : panel === "auto"
+                  ? "auto"
+                  : height,
             maxHeight:
               panel === "auto" && expanded ? "min(170px, 45%)" : undefined,
           }}
@@ -375,6 +452,16 @@ function Workspace({
               <Terminal />
               Output
             </button>
+            {result?.html && (
+              <button
+                className="toggle preview-toggle"
+                aria-expanded={preview}
+                aria-controls="preview"
+                onClick={() => togglePanel("preview")}
+              >
+                <Eye /> Preview
+              </button>
+            )}
             {ts && compiler === "ready" && (
               <button
                 className="toggle ts-problems"
@@ -393,7 +480,34 @@ function Workspace({
               </button>
             )}
             <span role="status">{running ? "Running…" : ""}</span>
-            {!showingProblems && (
+            {preview && (
+              <div className="preview-tools">
+                {wide && !maximized && (
+                  <button
+                    title={side ? "Dock below" : "Dock right"}
+                    aria-label={side ? "Dock below" : "Dock right"}
+                    onClick={() => {
+                      localStorage.runisonPreviewDock = side
+                        ? "bottom"
+                        : "right";
+                      setDockRight(!side);
+                    }}
+                  >
+                    {side ? <Rows2 /> : <Columns2 />}
+                  </button>
+                )}
+                <button
+                  title={maximized ? "Restore preview" : "Maximize preview"}
+                  aria-label={
+                    maximized ? "Restore preview" : "Maximize preview"
+                  }
+                  onClick={() => maximize(!maximized)}
+                >
+                  {maximized ? <Minimize2 /> : <Maximize2 />}
+                </button>
+              </div>
+            )}
+            {!showingProblems && !preview && (
               <>
                 <button
                   className="copy-run"
@@ -450,6 +564,9 @@ function Workspace({
                 ))
               )}
             </div>
+          )}
+          {result?.html && !running && (
+            <Preview html={result.html} visible={preview} />
           )}
           <pre
             id="output"

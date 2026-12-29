@@ -54,6 +54,10 @@ service = "runison-sandbox-ruby"
 binding = "PERL"
 service = "runison-sandbox-perl"
 
+[[services]]
+binding = "PHP"
+service = "runison-sandbox-php"
+
 # Build configuration
 [build]
 command = "pnpm run build"

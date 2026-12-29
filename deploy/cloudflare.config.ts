@@ -23,6 +23,9 @@ export default defineConfig({
       PERL: bindings.worker({
         worker: "runison-sandbox-perl",
       }),
+      PHP: bindings.worker({
+        worker: "runison-sandbox-php",
+      }),
       ROOMS: bindings.durableObject({ worker: "jssync", exportName: "RunisonRoom" }),
       ROOM_IDS: bindings.durableObject({
         worker: "jssync",

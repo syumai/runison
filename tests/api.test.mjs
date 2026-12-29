@@ -31,7 +31,10 @@ for (const [language, config] of Object.entries(languages)) {
       const output = await run.json();
       assert.equal(output.engine, metadata.engine);
       assert.equal(output.error, undefined);
-      assert.deepEqual(output.stdout, ["Hello, Runison!"]);
+      if (language === "php") {
+        assert.match(output.engine, /^PHP 8\./);
+        assert.ok(output.stdout.includes("<h1>Hello, Runison!</h1>"));
+      } else assert.deepEqual(output.stdout, ["Hello, Runison!"]);
       assert.deepEqual(output.results, []);
     },
   );

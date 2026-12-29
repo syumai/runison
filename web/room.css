@@ -667,3 +667,71 @@
     gap: 0;
   }
 }
+
+.panel[data-layout="right"] {
+  flex-direction: row;
+}
+.panel[data-layout="right"] .grip {
+  width: 1px;
+  height: 100%;
+  cursor: ew-resize;
+}
+.panel[data-layout="right"] .grip:before {
+  inset: 0 -6px;
+}
+.panel[data-layout="right"] .grip svg {
+  transform: rotate(90deg);
+}
+.panel[data-layout="right"] .output {
+  min-width: 400px;
+  max-width: 68%;
+}
+.panel[data-layout="full"] .editor {
+  display: none;
+}
+.panel[data-layout="bottom"] .output:has(#preview:not([hidden])) {
+  max-height: 65%;
+}
+.panel:not([data-layout="bottom"]) .output {
+  max-height: none;
+}
+.preview-tools {
+  display: flex;
+  gap: 2px;
+}
+.preview-tools button:hover {
+  background: var(--hover);
+  border-radius: 4px;
+}
+#preview {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: none;
+  border-top: 1px solid var(--line);
+  background: white;
+  color-scheme: light;
+}
+.output:has(.preview-toggle) {
+  container-type: inline-size;
+}
+@container (max-width: 520px) {
+  .outputbar:has(.preview-toggle) {
+    gap: 2px;
+    padding: 0 6px;
+  }
+  .outputbar:has(.preview-toggle) button {
+    padding: 4px;
+    gap: 4px;
+  }
+  .outputbar:has(.preview-toggle) .copy-run,
+  .outputbar:has(.preview-toggle) [role="status"] {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@container (max-width: 385px) {
+  .outputbar .toggle svg {
+    display: none;
+  }
+}
