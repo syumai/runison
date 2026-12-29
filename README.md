@@ -45,16 +45,16 @@ Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same ve
 
 ## Deployment
 
-Use a Cloudflare account with Workers Paid and configure the domains in wrangler.toml for your account. The [private runtime Workers](sandbox/README.md) must exist before deploying the gateway.
+Use a Cloudflare account with Workers Paid and configure the gateway domains in deploy/cloudflare.config.ts for your account. The [private runtime Workers](sandbox/README.md) must exist before deploying the gateway.
 
 ```sh
 pnpm sandbox:dry-run
-pnpm exec wrangler deploy --dry-run
+pnpm build && pnpm --dir deploy exec cf deploy --dry-run
 pnpm sandbox:deploy
 pnpm cf:deploy
 ```
 
-The existing deployment keeps its internal Worker name `jssync`, Durable Object class `JSSyncDurableObject`, and original custom domain. Both runison.syumai.app and jssync.syumai.dev serve the same legacy KV-backed room namespace. Changing the Worker name requires a separate Durable Object migration. Existing documents without language metadata open as JavaScript, including intentionally empty documents.
+Deploy the gateway with the cf CLI via `pnpm cf:deploy`. The root wrangler.toml is for local development. Both domains use Worker `jssync` and SQLite class `RunisonRoom` with y-durableobjects v2. Keep the empty `JSSyncDurableObject` namespace bound as `ROOM_IDS`. Its idFromName maps existing links to the same keys used for the SQLite import. Removing or renaming it breaks links. No room data is read from or written to the legacy namespace. Do not roll back to the KV-backed Worker after migration.
 
 ## Source layout
 

@@ -36,10 +36,7 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   await guest.locator("main form button").click();
   await guest.getByText("Connected").waitFor();
   await host.locator(".people").getByText("2").waitFor();
-  assert.equal(
-    await guest.locator(".status .runtime").innerText(),
-    await runtime.innerText(),
-  );
+  assert.equal(await guest.locator(".status .runtime").innerText(), await runtime.innerText());
   assert.equal(await guest.locator(".username").textContent(), "Alex");
   assert.equal(await guest.locator(".width").textContent(), "Spaces: 4");
   assert.equal(await host.locator(".width").textContent(), "Spaces: 2");
@@ -51,18 +48,12 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   assert.equal(await name.textContent(), "Alex");
   assert.equal(
     await name.evaluate((el) => getComputedStyle(el).fontFamily),
-    await host
-      .locator(".cm-scroller")
-      .evaluate((el) => getComputedStyle(el).fontFamily),
+    await host.locator(".cm-scroller").evaluate((el) => getComputedStyle(el).fontFamily),
   );
-  await name.evaluate((el) =>
-    el.getAnimations().forEach((anim) => anim.finish()),
-  );
+  await name.evaluate((el) => el.getAnimations().forEach((anim) => anim.finish()));
   await guest.keyboard.insertText(" ");
   await host.waitForFunction(
-    () =>
-      getComputedStyle(document.querySelector(".cm-ySelectionInfo")).opacity ===
-      "1",
+    () => getComputedStyle(document.querySelector(".cm-ySelectionInfo")).opacity === "1",
   );
   await guest.keyboard.press("Backspace");
   await host.waitForFunction(
@@ -71,10 +62,7 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   assert.equal(await host.locator("pre").isVisible(), false);
   await host.keyboard.press("Shift+Enter");
   await host.locator("pre").getByText("221", { exact: true }).waitFor();
-  assert.doesNotMatch(
-    await host.locator(".outputbar").innerText(),
-    /\d+\s*ms\b/i,
-  );
+  assert.doesNotMatch(await host.locator(".outputbar").innerText(), /\d+\s*ms\b/i);
   await host.getByText("Copy run").click();
   await host.locator(".outputbar").getByText("Copied").waitFor();
   assert.match(
@@ -90,10 +78,7 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   await host.getByRole("link", { name: "Runison" }).click();
   await host.getByText("Create room").waitFor();
   assert.equal(await host.getByText("Recent rooms").count(), 0);
-  assert.equal(
-    await host.evaluate(() => localStorage.getItem("runisonRecent")),
-    null,
-  );
+  assert.equal(await host.evaluate(() => localStorage.getItem("runisonRecent")), null);
 });
 
 test("personal preferences survive a new session with only local storage", async (t) => {
@@ -131,13 +116,8 @@ test("editor controls fold code, search it and retain layout preferences", async
   await page.getByText("Connected").waitFor();
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText(
-    "function greet() {\n  return 'hello';\n}\ngreet();",
-  );
-  await page
-    .locator('.cm-foldGutter [title="Fold line"]:visible')
-    .first()
-    .click();
+  await page.keyboard.insertText("function greet() {\n  return 'hello';\n}\ngreet();");
+  await page.locator('.cm-foldGutter [title="Fold line"]:visible').first().click();
   await page.locator(".cm-foldPlaceholder").click();
   const toggle = page.getByLabel("Find and replace");
   await toggle.click();
@@ -180,9 +160,7 @@ test("Vim undo and redo share local Yjs history without rolling back a collabora
     await page.getByRole("button", { name: "Personal settings" }).click();
     await page.getByLabel("Vim mode").setChecked(enabled);
     await page.getByText("Save settings").click();
-    await page
-      .locator(".cm-vimMode")
-      .waitFor({ state: enabled ? "visible" : "hidden" });
+    await page.locator(".cm-vimMode").waitFor({ state: enabled ? "visible" : "hidden" });
     await editor.focus();
   };
   await page.goto("http://localhost:8787/");
@@ -298,13 +276,46 @@ test("moving a peer cursor or selecting lines keeps every glyph in place", async
   const start = (await caret.boundingBox()).x;
   await peer.keyboard.press("ArrowRight");
   await host.waitForFunction(
-    (x) =>
-      document.querySelector(".cm-ySelectionCaret").getBoundingClientRect().x >
-      x,
+    (x) => document.querySelector(".cm-ySelectionCaret").getBoundingClientRect().x > x,
     start,
   );
   assert.deepEqual(await positions(), before);
   await peer.keyboard.press("ControlOrMeta+a");
   await host.locator(".cm-ySelection").first().waitFor();
   assert.deepEqual(await positions(), before);
+});
+
+test("idle peers keep one connection and resume editing after hibernation", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const host = await browser.newPage();
+  const errors = [];
+  host.on("pageerror", (error) => errors.push(error.message));
+  let connections = 0;
+  let pongs = 0;
+  host.on("websocket", (socket) => {
+    if (!socket.url().includes("/yjs/")) return;
+    connections++;
+    socket.on("framereceived", ({ payload }) => {
+      if (payload === "pong") pongs++;
+    });
+  });
+  await host.goto("http://localhost:8787/");
+  await host.getByText("Create room").click();
+  await host.getByText("Connected").waitFor();
+  const peer = await browser.newPage();
+  await peer.goto(host.url());
+  const people = host.locator(".people");
+  await people.getByText("2").waitFor();
+  // Cross both the server sleep threshold and y-websocket's 30s timeout.
+  await host.waitForTimeout(36000);
+  assert.equal(connections, 1);
+  assert.ok(pongs >= 2);
+  assert.deepEqual(errors, []);
+  await people.getByText("2").waitFor();
+  await peer.locator(".cm-content").click();
+  await peer.keyboard.insertText("afterIdle");
+  await host.locator(".cm-line").filter({ hasText: "afterIdle" }).first().waitFor();
+  await peer.close();
+  await people.getByText("1").waitFor();
 });

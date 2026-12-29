@@ -1,21 +1,16 @@
 import { Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { yRoute } from "y-durableobjects";
 import {
   InterpreterClient,
   MAX_CODE_BYTES,
   runCode,
   SandboxError,
 } from "@sandbox-workers/core";
-import { JSSyncDurableObject, type Env } from "./room.ts";
+import { JSSyncDurableObject, RunisonRoom, room, type Env } from "./room.ts";
 import { languages, isLanguage, validRoomId } from "../shared/languages.ts";
 import type { RunResponse } from "../shared/run-types.ts";
 
 const app = new Hono<{ Bindings: Env }>();
-
-function room(env: Env, id: string) {
-  return env.ROOMS.get(env.ROOMS.idFromName(id));
-}
 
 app.get("/rooms/:id", (c) => {
   if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);
@@ -142,14 +137,15 @@ app.post("/api/run", async (c) => {
   }
 });
 
-// Y.js WebSocket route using y-durableobjects
-// This handles WebSocket upgrades for room collaboration
-const yjsRoute = yRoute<{ Bindings: Env }>((env: Env) => env.ROOMS);
-app.use("/yjs/:id", async (c, next) => {
-  if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);
-  await next();
+app.get("/yjs/:id", (c) => {
+  const id = c.req.param("id");
+  if (!validRoomId(id)) return c.text("Invalid room ID", 400);
+  if (c.req.header("Upgrade")?.toLowerCase() !== "websocket")
+    return c.text("Expected websocket", 426);
+  return room(c.env, id).fetch("https://room/rooms/" + encodeURIComponent(id), {
+    headers: c.req.raw.headers,
+  });
 });
-app.route("/yjs", yjsRoute);
 
 // Health check endpoint
 app.get("/health", (c) => {
@@ -168,4 +164,4 @@ app.onError((error, c) => {
 });
 
 export default app;
-export { JSSyncDurableObject };
+export { JSSyncDurableObject, RunisonRoom };

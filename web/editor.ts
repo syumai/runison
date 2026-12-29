@@ -68,20 +68,34 @@ export function connect(
   onCompiler: (state: CompilerState) => void,
   onProblems: (problems: Problem[]) => void,
 ) {
-  const compiler =
-    language === "typescript" ? typescript(onCompiler, onProblems) : null;
+  const compiler = language === "typescript" ? typescript(onCompiler, onProblems) : null;
   const doc = new Doc();
   const text = doc.getText("codemirror");
   const undoManager = editorHistory(text);
   const provider = new WebsocketProvider(
-    (location.protocol === "https:" ? "wss" : "ws") +
-      "://" +
-      location.host +
-      "/yjs",
+    (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/yjs",
     encodeURIComponent(id),
     doc,
+    { connect: false, disableBc: true },
   );
   const awareness = provider.awareness;
+  // The server owns presence until socket close. Its runtime answers text
+  // pings without waking the room. Keep these out of the binary Yjs decoder.
+  clearInterval(awareness._checkInterval);
+  provider.on("status", ({ status }: { status: string }) => {
+    if (status !== "connecting") return;
+    const socket = provider.ws;
+    if (!socket) return;
+    const receive = socket.onmessage;
+    socket.onmessage = (event) => {
+      if (event.data === "pong") provider.wsLastMessageReceived = Date.now();
+      else receive?.call(socket, event);
+    };
+  });
+  const keepAlive = window.setInterval(() => {
+    if (provider.ws?.readyState === WebSocket.OPEN) provider.ws.send("ping");
+  }, 15000);
+  provider.connect();
   const color = ["#335aff", "#c64b2a", "#0c9377", "#9b42ca"][doc.clientID % 4];
   const minimap = new Compartment();
   const wrap = new Compartment();
@@ -155,15 +169,7 @@ export function connect(
   });
   awareness.on(
     "change",
-    ({
-      added,
-      updated,
-      removed,
-    }: {
-      added: number[];
-      updated: number[];
-      removed: number[];
-    }) => {
+    ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }) => {
       if ([...added, ...updated, ...removed].some((id) => id !== doc.clientID))
         view.dispatch({ effects: peersChanged.of() });
       onPeople(
@@ -236,6 +242,7 @@ export function connect(
       disposed = true;
       compiler?.close();
       view.destroy();
+      clearInterval(keepAlive);
       provider.destroy();
       doc.destroy();
     },

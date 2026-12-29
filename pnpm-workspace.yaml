@@ -1,5 +1,6 @@
 packages:
   - sandbox
+  - deploy
 allowBuilds:
   esbuild: true
   sharp: true

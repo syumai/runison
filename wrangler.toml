@@ -24,7 +24,8 @@ binding = "ASSETS"
 # Durable Objects bindings
 [durable_objects]
 bindings = [
-  { name = "ROOMS", class_name = "JSSyncDurableObject" }
+  { name = "ROOM_IDS", class_name = "JSSyncDurableObject" },
+  { name = "ROOMS", class_name = "RunisonRoom" }
 ]
 
 # Durable Objects migrations
@@ -32,6 +33,10 @@ bindings = [
 tag = "v1"
 # Match the original production namespace (legacy KV).
 new_classes = ["JSSyncDurableObject"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["RunisonRoom"]
 
 [[services]]
 binding = "JAVASCRIPT"
