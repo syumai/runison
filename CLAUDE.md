@@ -4,153 +4,35 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-gpsync is a collaborative real-time code editor based on The Go Playground. It allows multiple users to simultaneously edit Go code in shared rooms using Yjs for real-time collaboration and conflict-free collaborative editing.
-
-**Live demo**: https://jssync.syumai.dev/
+[Runison](https://runison.syumai.app/) is a collaborative code playground for JavaScript, TypeScript, Python, Ruby and Perl. The room URL grants access to read, edit and execute code. Personal editor preferences stay in local storage.
 
 ## Development Commands
 
-### Running the Application
-```bash
-# Install dependencies (uses pnpm)
-pnpm install
+Use Node.js 24 or newer and pnpm 12 from the repository root.
 
-# Start the development server (Cloudflare Workers with Wrangler)
-npm run cf:dev
-# Application runs on http://localhost:8787 by default
-```
-
-### Frontend Development
-```bash
-# Build frontend for production
-npm run build
-
-# Build frontend for development with watch mode
-npm run dev
-
-# Serve frontend with webpack dev server
-npm run serve
-```
-
-### Deployment
-```bash
-# Deploy to Cloudflare Workers
-npm run cf:deploy
-# This runs: npm run build && wrangler deploy
-
-# Development deployment with Wrangler
-npm run wrangler:dev
-
-# Production deployment with Wrangler
-npm run wrangler:deploy
-
-# Deploy the JS sandbox runtime Worker (must run before cf:deploy)
-pnpm sandbox:deploy
-```
-
-### Quality Checks
-```bash
-# Check worker TypeScript compilation
-npx tsc --noEmit -p tsconfig.worker.json
-
-# Check client-side TypeScript compilation  
-npx tsc --noEmit -p tsconfig.client.json
-
-# Generate Wrangler types (for Cloudflare Workers)
-npm run wrangler:types
-```
-
-**Note**: The project currently has no automated testing, linting, or formatting tools configured. The package.json test script is a placeholder that exits with an error.
+- `pnpm install --frozen-lockfile` installs the application, sandbox and deployment packages.
+- `pnpm dev` runs the gateway and four sandbox Workers at http://localhost:8787. Wrangler builds the web client with Vite and watches source changes.
+- `pnpm check` checks both TypeScript configurations.
+- `pnpm exec playwright install chromium` installs the browser used by the tests.
+- `pnpm test` runs API, editor and collaboration tests once the local server is ready.
+- `pnpm build` creates the client bundle and TypeScript compiler assets in `dist/`. Restart the local server after a standalone build if the asset names change.
 
 ## Architecture
 
-### Cloudflare Workers Architecture
-The application runs entirely on Cloudflare Workers with Durable Objects:
+- `web/` contains the React client, CodeMirror editor and Yjs integration. TypeScript rooms use a dedicated browser worker running TypeScript 7 Wasm for language services and compilation.
+- `shared/languages.ts` defines room languages, samples, ID validation and runtime bindings. TypeScript runs the emitted JavaScript in the JavaScript sandbox.
+- `src/worker.ts` routes room creation, metadata, WebSockets and execution with Hono. The gateway selects the runtime from stored room metadata.
+- `src/room.ts` uses y-durableobjects v2 with SQLite and WebSocket hibernation. The legacy `ROOM_IDS` binding derives keys for existing links. Room state lives in `ROOMS`.
+- `sandbox/` contains the four private sandbox-workers entry points. The root `wrangler.toml` configures local development. The cf CLI reads `deploy/cloudflare.config.ts` for gateway deployment.
 
-1. **Hono HTTP Server** (`src/worker.ts`):
-   - HTTP server with HTML template rendering
-   - Static asset serving via Cloudflare Workers ASSETS binding
-   - Route handlers for home and room pages
-   - Runs on Cloudflare's global edge network
-
-2. **Durable Objects** (`src/gpsync-durable-object.ts`):
-   - Real-time collaborative editing using y-durableobjects
-   - WebSocket-based communication with Yjs protocol
-   - Persistent room state managed by Cloudflare
-   - Automatic scaling and cleanup
-
-### Request Flow
-1. User accesses room URL via Cloudflare Workers
-2. Static assets served from edge cache
-3. WebSocket connections upgrade to Durable Objects for real-time collaboration
-4. Collaborative editing state synchronized via Yjs operations stored in Durable Objects
-5. Code execution: client POSTs to `/api/run`; the Worker runs it through the `JAVASCRIPT` Service Binding (`jssync-sandbox-javascript`, built with `@sandbox-workers/javascript`)
-
-### Key URL Patterns
-- `/` - Home page
-- `/p/:sharedContentId` - Home with pre-loaded Go Playground content
-- `/rooms/:roomId` - Collaborative room
-- `/rooms/:roomId/p/:sharedContentId` - Room with pre-loaded content
-
-### Project Structure
-```
-gpsync/
-├── src/                   # Cloudflare Workers code
-│   ├── worker.ts          # Hono app entry point (main server)
-│   ├── gpsync-durable-object.ts # Durable Object for rooms
-│   ├── validators.ts      # Input validation
-│   └── templates.ts       # HTML templates
-├── web/                   # Frontend TypeScript code
-│   ├── room.ts            # Client-side room functionality
-│   └── run-types.ts       # Shared `RunResponse` type for `/api/run` (imported by both worker and client)
-├── sandbox/                # JS sandbox runtime Worker (see sandbox/README.md); deploy before the main Worker
-├── public/                # Static assets and webpack output
-├── wrangler.toml          # Cloudflare Workers configuration
-├── webpack.config.js      # Frontend build configuration
-├── tsconfig.worker.json   # Worker TypeScript configuration
-├── tsconfig.client.json   # Client TypeScript configuration
-└── package.json          # Dependencies and scripts
-```
-
-### Important Implementation Details
-
-- **Collaboration Technology**: Uses Yjs with y-durableobjects for real-time collaboration
-- **ES Modules**: Entire codebase uses ES modules with .ts file extensions in imports
-- **TypeScript**: Strict mode with modern ES features, separate configs for worker/client
-- **State Management**: Collaboration state handled by Yjs (persistent in Durable Objects)
-- **Room Lifecycle**: Rooms created on-demand, cleanup handled automatically by Cloudflare
-- **Go Integration**: Direct Go Playground API calls via fetch (no Node.js dependencies)
-- **Validation**: Input validation for room IDs and shared content IDs in `src/validators.ts`
-- **Error Handling**: Hono error handling middleware with proper HTTP responses
-
-## Tech Stack
-
-### Backend
-- **Runtime**: Cloudflare Workers
-- **Framework**: Hono with HTML templating
-- **Real-time**: Yjs with y-durableobjects
-- **Persistence**: Cloudflare Durable Objects
-- **Go Integration**: @syumai/goplayground via direct API calls
-- **Language**: TypeScript with ES modules
-
-### Frontend  
-- **Editor**: CodeMirror with y-codemirror for Yjs integration
-- **Real-time**: Yjs client libraries (yjs, y-protocols, lib0)
-- **Build**: Webpack 5 with TypeScript and Babel loaders
-- **Language**: TypeScript (client-side configuration)
-
-### Development
-- **Package Manager**: pnpm
-- **Build System**: Webpack with ts-loader, babel-loader
-- **TypeScript**: Strict mode, separate worker/client configurations
-- **Deployment**: Cloudflare Workers with Wrangler
+See [README.md](README.md) for deployment commands and the room migration constraints.
 
 ## Code Style Guidelines
 
 - **ES Modules**: All files use `import`/`export` with `.ts` extensions in relative imports
 - **Naming**: camelCase for variables/functions, PascalCase for classes, kebab-case for files
 - **TypeScript**: Explicit type annotations, strict null checks enabled
-- **Error Handling**: async/await preferred, centralized Express error middleware
+- **Error Handling**: async/await preferred, centralized Hono error handling
 - **Architecture**: Single responsibility principle, clear separation of concerns
 
 # AI-DLC and Spec-Driven Development

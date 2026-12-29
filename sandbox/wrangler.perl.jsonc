@@ -1,7 +1,7 @@
 {
   "name": "runison-sandbox-perl",
   "main": "perl.js",
-  "compatibility_date": "2026-09-04",
+  "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
   "limits": {

@@ -25,7 +25,7 @@
   "bugs": {
     "url": "https://github.com/syumai/runison/issues"
   },
-  "homepage": "https://github.com/syumai/runison#readme",
+  "homepage": "https://runison.syumai.app/",
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
@@ -37,34 +37,34 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
-    "@fontsource-variable/inter": "^5.3.2",
-    "@fontsource-variable/nunito": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/nunito": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
     "@lezer/highlight": "^1.2.5",
     "@replit/codemirror-indentation-markers": "^6.5.3",
     "@replit/codemirror-minimap": "^0.5.2",
     "@replit/codemirror-vim": "^6.4.0",
-    "@sandbox-workers/core": "0.2.0",
+    "@sandbox-workers/core": "0.2.2",
     "devicon": "^2.18.0",
-    "hono": "^4.12.7",
-    "lib0": "^0.2.117",
+    "hono": "^5.0.6",
+    "lib0": "^0.2.121",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "y-codemirror.next": "^0.3.6",
     "y-durableobjects": "2.1.0",
     "y-protocols": "^1.0.7",
-    "y-websocket": "^3.0.0",
-    "yjs": "^13.6.29"
+    "y-websocket": "^3.1.0",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260312.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/typescript-wasip1-wasm": "7.1.2",
     "playwright": "^1.66.1",
     "typescript": "7.1.2",
     "vite": "^8.4.6",
-    "wrangler": "^4.129.0"
+    "wrangler": "^4.177.0"
   }
 }

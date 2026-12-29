@@ -47,7 +47,8 @@ test("a guest joins by link, edits code, and the host runs and reloads it", asyn
   const name = host.locator(".cm-ySelectionInfo");
   assert.equal(await name.textContent(), "Alex");
   assert.equal(
-    await name.evaluate((el) => getComputedStyle(el).fontFamily),
+    // CodeMirror may replace the cursor layer between locator resolution and evaluation.
+    await host.evaluate(() => getComputedStyle(document.querySelector(".cm-ySelectionInfo")).fontFamily),
     await host.locator(".cm-scroller").evaluate((el) => getComputedStyle(el).fontFamily),
   );
   await name.evaluate((el) => el.getAnimations().forEach((anim) => anim.finish()));

@@ -3,7 +3,7 @@ import { bindings, defineConfig, exports } from "cf/config";
 export default defineConfig({
   worker: {
     name: "jssync",
-    compatibilityDate: "2024-12-18",
+    compatibilityDate: "2026-12-17",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "../src/worker.ts",
     workersDev: false,
