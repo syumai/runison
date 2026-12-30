@@ -4,6 +4,30 @@ import type { Env } from "./room.ts";
 import { limited } from "./http-session.ts";
 
 const domain = "runison-preview.syumai.app";
+const previewOrigin = (local: boolean) =>
+  local ? "http://127.0.0.1:8787" : "https://" + domain;
+
+// All sessions share a host. Keep documents opaque and scope resource loads
+// to a validated URL prefix, never the whole preview origin.
+function previewPolicy(local: boolean, id: string) {
+  const scope = previewOrigin(local) + "/s/" + id + "/";
+  const editors = local
+    ? "http://localhost:8787"
+    : "https://runison.syumai.app https://jssync.syumai.dev";
+  return [
+    "sandbox allow-scripts allow-forms",
+    "default-src 'none'",
+    "base-uri 'none'",
+    "worker-src 'none'",
+    "frame-ancestors " + editors,
+    "script-src 'unsafe-inline' " + scope,
+    "style-src 'unsafe-inline' " + scope,
+    "img-src data: " + scope,
+    "connect-src " + scope,
+    "form-action " + scope,
+  ].join("; ");
+}
+
 const valid = /^[0-9a-f]{32}$/;
 
 export function hosting(app: Hono<{ Bindings: Env }>) {
@@ -47,7 +71,7 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
     )
       return c.text("Server creation limit reached", 429);
     const id = crypto.randomUUID().replaceAll("-", "");
-    const base = local ? "http://127.0.0.1:8787" : "https://" + domain;
+    const base = previewOrigin(local);
     let session;
     try {
       session = await ns.getByName(id).start(language, code, ttlSeconds);
@@ -76,12 +100,20 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
   app.all("/s/:id/*", async (c) => {
     const url = new URL(c.req.url);
     const id = c.req.param("id");
+    const local = c.env.ENVIRONMENT === "development";
+    // Wrangler normalizes both loopback names to localhost.
+    if (local) url.host = "127.0.0.1:8787";
     if (
       !valid.test(id) ||
-      !(c.env.ENVIRONMENT === "development" || url.hostname === domain)
+      url.origin !== previewOrigin(local) ||
+      !url.pathname.startsWith("/s/" + id + "/")
     )
       return c.notFound();
-    if (c.req.header("Service-Worker") || c.req.header("upgrade"))
+    if (
+      c.req.raw.headers.has("Service-Worker") ||
+      c.req.raw.headers.has("upgrade") ||
+      c.req.header("Sec-Fetch-Dest") === "serviceworker"
+    )
       return c.text("Not supported", 403);
     const method = c.req.method;
     if (method === "OPTIONS")
@@ -90,12 +122,12 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, DELETE, PATCH",
-          "Access-Control-Allow-Headers": "content-type, authorization",
+          "Access-Control-Allow-Headers": "content-type",
         },
       });
-    if (c.env.ENVIRONMENT === "development") url.host = "127.0.0.1:8787";
+    // Never pass browser or proxy credentials, including implicit HTTP auth.
     const headers = new Headers();
-    for (const name of ["accept", "content-type", "authorization"]) {
+    for (const name of ["accept", "content-type"]) {
       const value = c.req.header(name);
       if (value) headers.set(name, value);
     }
@@ -122,8 +154,12 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
       headers: {
         ...Object.fromEntries(result.headers),
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy":
-          "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self'; img-src data: 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'",
+        "Content-Security-Policy": previewPolicy(local, id),
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Permissions-Policy":
+          "camera=(), microphone=(), geolocation=(), payment=(), display-capture=(), usb=(), clipboard-read=(), clipboard-write=()",
+        "X-DNS-Prefetch-Control": "off",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
         "Referrer-Policy": "no-referrer",
         "Cache-Control": "no-store",
         "Access-Control-Allow-Origin": "*",

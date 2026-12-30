@@ -134,8 +134,21 @@ export class HttpSession extends DurableObject<Env> {
         "content-type": "text/plain;charset=UTF-8",
       });
       for (const [name, value] of Object.entries(data.headers ?? {})) {
-        if (/^(content-type|content-language|x-[a-z0-9-]+)$/i.test(name))
-          headers.set(name, value);
+        // Guest code only controls text representation, never browser state,
+        // redirects, authentication challenges or policy headers.
+        if (name.toLowerCase() === "content-language") headers.set(name, value);
+        if (
+          name.toLowerCase() === "content-type" &&
+          typeof value === "string"
+        ) {
+          const type = value.split(";")[0].trim().toLowerCase();
+          if (
+            /^(text\/(plain|html|css|javascript|csv)|application\/(javascript|json|[a-z0-9.-]+\+json))$/.test(
+              type,
+            )
+          )
+            headers.set(name, type + "; charset=utf-8");
+        }
       }
       return new Response(
         [204, 205, 304].includes(status) ? null : String(data.body),

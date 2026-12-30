@@ -754,6 +754,7 @@ function Workspace({
               id="preview"
               key={reload}
               title="Server preview"
+              {...{ credentialless: "" }}
               hidden={!preview}
               sandbox="allow-scripts allow-forms"
               src={server.url}
