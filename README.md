@@ -245,7 +245,7 @@ Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worke
 
 - Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Press Tab or Enter to accept the selected suggestion. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
 - Add a `// ^?` comment on the next line and align `^` with the identifier above to show its inferred type inline. Click the type to see the full signature, local interface declaration and documentation when available.
-- Open Problems next to Output to see TypeScript diagnostics. Select a row to jump to the affected code. Type errors allow execution. Syntax errors prevent it.
+- While you edit, TypeScript underlines errors and updates the **Problems** count without opening the panel. Open it anytime and select a row to jump to the affected code. **Run** and **Serve** open **Problems** if the active file has type errors. You can still check **Output** or **Preview** for the result. Syntax errors prevent execution.
 - The editor uses strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. The React and Hono starters include limited local declarations for the APIs shown. The editor does not download npm type declarations or the full DOM library. Other imports may run with type diagnostics.
 - Yjs shares the original TypeScript. Run compiles the current snapshot for the SpiderMonkey sandbox or the browser Preview. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
 

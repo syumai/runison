@@ -1,5 +1,5 @@
 import { autocompletion, type Completion } from "@codemirror/autocomplete";
-import { linter, type Diagnostic } from "@codemirror/lint";
+import { forceLinting, linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect, StateField } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import {
@@ -88,6 +88,7 @@ export function typescript(
   >();
   let serial = 0;
   let closed = false;
+  let diagnostics: Promise<Results["diagnostics"] | null> | undefined;
 
   let hintTimer = 0;
   const timeout = setTimeout(fail, 60000);
@@ -163,6 +164,17 @@ export function typescript(
   return {
     close,
     compile: (code: string) => ask("emit", code),
+    async hasErrors(view: EditorView) {
+      // Run can happen before the editor's debounced check has started.
+      const { doc } = view.state;
+      forceLinting(view);
+      const result = await diagnostics;
+      return (
+        view.dom.isConnected &&
+        view.state.doc === doc &&
+        !!result?.issues.some((issue) => issue.severity === "error")
+      );
+    },
 
     extensions: [
       hint,
@@ -224,12 +236,13 @@ export function typescript(
           const { state } = view;
           const { doc } = state;
           const queries = typeQueries(state);
-          const result = await ask(
+          diagnostics = ask(
             "diagnostics",
             doc.toString(),
             0,
             queries.map((q) => q.target),
           ).catch(() => null);
+          const result = await diagnostics;
           if (
             !result ||
             !view.dom.isConnected ||

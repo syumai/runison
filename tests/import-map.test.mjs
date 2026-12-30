@@ -104,11 +104,12 @@ test("Editing the map retargets a TypeScript alias in the editor and at runtime"
   await replace(
     'import {value} from "alias"; const x: string = value; console.log(x);',
   );
+  await page.locator(".actions .primary").click();
   await page
     .locator(".problem-message")
     .filter({ hasText: /not assignable to type 'string'/ })
     .waitFor();
-  await page.locator(".actions .primary").click();
+  await button("Output").click();
   await page.locator("pre").getByText("42", { exact: true }).waitFor();
   await tab("importmap.json").click();
   await replace('{"imports":{"alias":"./lib/b.ts"}}');

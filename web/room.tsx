@@ -150,8 +150,8 @@ function Workspace({
   // Older versions saved the default as "true" even without a user choice.
   const [map, setMap] = useState(() => localStorage.runisonMinimap === "shown");
   const [panel, setPanel] = useState<
-    "auto" | "output" | "preview" | "problems" | "closed"
-  >("auto");
+    "output" | "preview" | "problems" | "closed"
+  >("closed");
   const [synced, sync] = useState(false);
   const [people, setPeople] = useState<string[]>([]);
   const [engine, setEngine] = useState(initialEngine);
@@ -160,15 +160,9 @@ function Workspace({
   const ts = language === "typescript";
   const [compiler, setCompiler] = useState<CompilerState>("loading");
   const [problems, setProblems] = useState<Problem[]>([]);
-  const showingProblems =
-    panel === "problems" || (panel === "auto" && problems.length > 0);
+  const showingProblems = panel === "problems";
   const preview = panel === "preview";
-  const panelName = preview
-    ? "preview"
-    : showingProblems
-      ? "problems"
-      : "output";
-  const expanded = panel === "output" || preview || showingProblems;
+  const expanded = panel !== "closed";
   const [wide, setWide] = useState(
     () => matchMedia("(min-width: 840px)").matches,
   );
@@ -184,21 +178,16 @@ function Workspace({
       "right",
   );
   const [maximized, maximize] = useState(false);
-  const maximizeLabel = (maximized ? "Restore " : "Maximize ") + panelName;
+  const maximizeLabel = (maximized ? "Restore " : "Maximize ") + panel;
   const [width, setWidth] = useState(45);
   const [height, setHeight] = useState(240);
   const side = expanded && wide && dockRight && !maximized;
   function togglePanel(target: "output" | "problems" | "preview") {
-    const visible = target === "problems" ? showingProblems : panel === target;
-    if (visible) {
+    if (panel === target) {
       maximize(false);
-      setPanel(problems.length ? "closed" : "auto");
+      setPanel("closed");
     } else setPanel(target);
   }
-  useEffect(() => {
-    if (!problems.length)
-      setPanel((current) => (current === "closed" ? "auto" : current));
-  }, [problems.length]);
   const [http, setHttp] = useState(false);
   const templateDialog = useRef<HTMLDialogElement>(null);
   const beforeTemplate = useRef("");
@@ -244,7 +233,7 @@ function Workspace({
       session.replaceEntry(templates[template].code(language));
       if (!server) {
         setResult(undefined);
-        setPanel("auto");
+        setPanel("closed");
       }
       maximize(false);
     }
@@ -338,17 +327,19 @@ function Workspace({
   }, [map, wrap, id, language, active]);
   async function run() {
     if (!canRun || !editor.current) return;
-    const code = editor.current.read();
-    if (!preview) setPanel("output");
+    const session = editor.current;
+    const code = session.read();
     setRunning(true);
     try {
-      const session = editor.current;
+      const entry = session.files.entry.path;
+      const sources = files.length ? session.files.sources() : undefined;
+      const hasErrors = ts && (await session.hasTypeErrors());
+      if (hasErrors) setPanel("problems");
+      else if (!preview) setPanel("output");
       if (server) {
         await shutdown(server);
         setServer(undefined);
       }
-      const entry = session.files.entry.path;
-      const sources = files.length ? session.files.sources() : undefined;
       const source = sources
         ? Object.entries(sources)
             .map(([name, text]) => "===== " + name + " =====\n" + text)
@@ -366,7 +357,7 @@ function Workspace({
           output: "Browser module · See Preview for output",
           failed: false,
         });
-        setPanel("preview");
+        if (!hasErrors) setPanel("preview");
         return;
       }
       if (http) {
@@ -387,7 +378,7 @@ function Workspace({
           output: languages[language].name + " HTTP server\n" + started.url,
           failed: false,
         });
-        setPanel("preview");
+        if (!hasErrors) setPanel("preview");
         return;
       }
       const js =
@@ -400,7 +391,7 @@ function Workspace({
       setResult(snapshot);
       const showPreview =
         snapshot.html && !(result?.html && panel === "output");
-      setPanel(showPreview ? "preview" : "output");
+      if (!hasErrors) setPanel(showPreview ? "preview" : "output");
     } catch (e) {
       setPanel("output");
       setResult({
@@ -468,7 +459,6 @@ function Workspace({
     return () => window.removeEventListener("keydown", shortcut, true);
   });
   const resize = (value: number) => {
-    if (showingProblems) setPanel("problems");
     if (side) {
       setWidth(
         (Math.max(400, Math.min(window.innerWidth * 0.68, value)) /
@@ -686,7 +676,7 @@ function Workspace({
             className="grip"
             role="separator"
             aria-orientation={side ? "vertical" : "horizontal"}
-            aria-label={"Resize " + panelName}
+            aria-label={"Resize " + panel}
             tabIndex={0}
             onKeyDown={(e) => {
               const pane = e.currentTarget.nextElementSibling!;
@@ -802,10 +792,7 @@ function Workspace({
                 <button
                   title={maximizeLabel}
                   aria-label={maximizeLabel}
-                  onClick={() => {
-                    if (panel === "auto") setPanel("problems");
-                    maximize(!maximized);
-                  }}
+                  onClick={() => maximize(!maximized)}
                 >
                   {maximized ? <Minimize2 /> : <Maximize2 />}
                 </button>

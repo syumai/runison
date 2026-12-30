@@ -26,6 +26,9 @@ test("TSX supports shared entry settings, typed props and editing imported compo
   await replace(
     'import { Counter } from "./Counter";\nconst element = <Counter initial="bad" />;',
   );
+  await page.locator(".cm-lintRange-error").first().waitFor();
+  assert.equal(await problems.isVisible(), false);
+  await page.locator(".ts-problems").click();
   await problems.getByText(/not assignable to type 'number'/).waitFor();
   await replace(
     'import { Counter } from "./Counter";\nconst element = <Counter initial={2} />;',

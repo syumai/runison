@@ -70,6 +70,9 @@ test("TypeScript tools follow local and remote edits and run the current emitted
   );
   await problems.filter({ hasText: "1" }).waitFor();
   assert.equal(await host.locator("pre").isVisible(), true);
+  await guest.locator(".ts-problems").filter({ hasText: "1" }).waitFor();
+  assert.equal(await guest.locator("#problems").isVisible(), false);
+  await guest.locator(".ts-problems").click();
   const guestRow = guest.locator(".problem").filter({ hasText: "TS2322" });
   await guestRow.waitFor();
   assert.match(await guestRow.innerText(), /Ln 2, Col 7/);
@@ -77,6 +80,7 @@ test("TypeScript tools follow local and remote edits and run the current emitted
     await guestRow.evaluate((el) => el.scrollWidth <= el.clientWidth),
     true,
   );
+  await guest.locator(".ts-problems").click();
   await host.locator(".cm-lintRange-error").first().hover();
   const tooltip = host.locator(".cm-tooltip-hover");
   await tooltip.getByText("ts(2322)").waitFor();
@@ -89,6 +93,8 @@ test("TypeScript tools follow local and remote edits and run the current emitted
   await host.locator(".position").filter({ hasText: "Ln 2, Col 7" }).waitFor();
   await problems.click();
   await run.click();
+  await host.locator("#problems").getByText("TS2322").waitFor();
+  await host.getByRole("button", { name: "Output", exact: true }).click();
   await host.locator("pre").getByText("[42]", { exact: true }).waitFor();
   await host.getByText("Copy run").click();
   assert.match(
@@ -111,6 +117,51 @@ test("TypeScript tools follow local and remote edits and run the current emitted
   await run.click();
   await host.locator("pre").getByText("42", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
+});
+
+test("Only Run and Serve reveal current type errors, even before linting catches up", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const problems = page.locator("#problems");
+  await page.goto(base);
+  await page.getByText("TypeScript", { exact: true }).click();
+  await button("Create room").click();
+  await page.getByText("Connected").waitFor();
+  await page.locator(".ts-problems").waitFor();
+
+  await replace(page, 'const x: number = "hello"; console.log(x);');
+  await page.keyboard.press("Shift+Enter");
+  await problems.getByText("TS2322").waitFor();
+  await button("Output").click();
+  await page.locator("#output").getByText("hello").waitFor();
+  await button("Output").click();
+  await replace(page, "console.log(42);");
+  await page.keyboard.press("Shift+Enter");
+  await page.locator("#output").getByText("42").waitFor();
+  await button("Output").click();
+
+  await button("Run mode").click();
+  await button("HTTP server").click();
+  await button("Keep my code").click();
+  await replace(
+    page,
+    'const value: number = "served"; export default { fetch() { return new Response(String(value)); } };',
+  );
+  await page.locator(".cm-lintRange-error").first().waitFor();
+  assert.equal(await problems.isVisible(), false);
+  assert.equal(await page.locator(".grip").count(), 0);
+  await page.locator(".actions .primary").click();
+  await button("Stop server").waitFor();
+  try {
+    await problems.getByText("TS2322").waitFor();
+    await button("Preview").click();
+    await page.frameLocator("#preview").getByText("served").waitFor();
+  } finally {
+    await button("Stop server").click();
+  }
 });
 
 test("only TypeScript loads Wasm and a failed download leaves the editor usable", async (t) => {

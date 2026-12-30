@@ -390,6 +390,8 @@ export function connect(
       });
     },
     compile: compiler?.compile,
+    hasTypeErrors: () =>
+      compiler && /\.tsx?$/i.test(active.path) ? compiler.hasErrors(view) : false,
     replaceEntry(code: string) {
       this.open(files.entry);
       const undo = history();
