@@ -44,7 +44,7 @@ export function editorTheme(dark: boolean) {
           borderLeftColor: dark ? "#ccd2e3" : "#000",
           borderLeftWidth: "2px",
         },
-        "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+        "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
           { backgroundColor: selection },
         ".cm-matchingBracket": {
           outline: "1px solid #888",

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-async function setup(t) {
+async function setup(t, theme = "light") {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -10,12 +10,10 @@ async function setup(t) {
   page.on("pageerror", (e) => errors.push(e.message));
   t.after(() => assert.deepEqual(errors, []));
   page.setDefaultTimeout(6000);
-  await page.addInitScript(
-    () =>
-      (localStorage["jsplayground-options"] = JSON.stringify({
-        vimMode: true,
-      })),
-  );
+  await page.addInitScript((theme) => {
+    localStorage.theme = theme;
+    localStorage["jsplayground-options"] = JSON.stringify({ vimMode: true });
+  }, theme);
   await page.goto("http://localhost:8787");
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.getByLabel("Multiple files").check();
@@ -124,3 +122,35 @@ test("Vim writes a shared copy without switching tabs and protects existing file
   await active("main.js");
   assert.match(await editor.innerText(), /^\/\/copy/);
 });
+
+for (const theme of ["light", "dark"]) {
+  test(
+    "Vim Visual selection is visible on the active line in " + theme,
+    async (t) => {
+      const { page, keys } = await setup(t, theme);
+      await page.evaluate(() => document.fonts.ready);
+      await keys.type("v10l");
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".cm-selectionBackground")?.offsetWidth > 60,
+      );
+      // The selection exists in the DOM even when an opaque line covers it.
+      // Compare a strip above the glyphs, away from both cursor positions.
+      const { x, y } = await page
+        .locator(".cm-selectionBackground")
+        .first()
+        .boundingBox();
+      const clip = { x: x + 14, y: y + 1, width: 40, height: 2 };
+      const selected = await page.screenshot({ clip });
+      await keys.press("Escape");
+      await page
+        .locator(".cm-selectionBackground")
+        .waitFor({ state: "hidden" });
+      const normal = await page.screenshot({ clip });
+      assert.ok(
+        !selected.equals(normal),
+        "The selection must change the rendered background",
+      );
+    },
+  );
+}

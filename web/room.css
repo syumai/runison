@@ -6,12 +6,14 @@
   --muted: #b0b6c7;
   --hover: #ffffff10;
   --active-line: #252936;
+  --cursor-line: #a6b6e60d;
   --numbers: #8991a6;
 }
 .ide:not(.dark) {
   --bg: #f7f8fa;
   --hover: #14172a0c;
   --active-line: #f5f6f9;
+  --cursor-line: #3542680a;
   --numbers: #757b90;
 }
 .ide header,
@@ -195,9 +197,10 @@
 .editor .cm-line {
   padding: 0 6px;
 }
+/* CodeMirror draws selections behind the line background. */
 .editor .cm-activeLine,
 .editor .cm-activeLineGutter {
-  background-color: var(--active-line);
+  background-color: var(--cursor-line);
 }
 .editor .peer-layer {
   pointer-events: none;
