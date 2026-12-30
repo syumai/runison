@@ -90,7 +90,7 @@ export function connect(
   const compiler =
     language === "typescript"
       ? typescript(onCompiler, onProblems, () =>
-          files.enabled() || server
+          files.enabled() || server || files.tsx()
             ? {
                 path: active.path,
                 server,
@@ -225,7 +225,7 @@ export function connect(
         }),
         indentOnInput(),
         closeBrackets(),
-        compiler && ext === "ts"
+        compiler && (ext === "ts" || ext === "tsx")
           ? compiler.extensions
           : autocompletion({ interactionDelay: 0 }),
         search({ top: true }),

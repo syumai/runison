@@ -45,9 +45,13 @@ export function project(
 ) {
   const settings = doc.getMap<boolean>("settings");
   const names = doc.getMap<string>("paths");
-  const entry = { id: main, path: "main." + extensions[language] };
+  const tsx = () => language === "typescript" && !!settings.get("tsx");
+  const entry = () => ({
+    id: main,
+    path: tsx() ? "main.tsx" : "main." + extensions[language],
+  });
   function files() {
-    const list = [entry];
+    const list = [entry()];
     for (const [id, path] of names)
       if (id.startsWith("file:") && typeof path === "string")
         list.push({ id, path });
@@ -72,12 +76,29 @@ export function project(
   }
   return {
     sources,
-    entry,
+    get entry() {
+      return entry();
+    },
+    language,
+    tsx,
     files,
     startsInServerMode: () =>
       settings.get("multi") && settings.get("startInServerMode"),
     enabled: () => !!settings.get("multi"),
-    toggle: (enabled: boolean) => settings.set("multi", enabled),
+    configure(multi: boolean, useTsx: boolean) {
+      if (language === "typescript" && useTsx !== tsx()) {
+        const path = useTsx ? "main.tsx" : "main.ts";
+        if (checkPath(path, files().slice(1)))
+          return (
+            "Rename the existing " + path + " before changing the entry file."
+          );
+      }
+      doc.transact(() => {
+        if (language === "typescript" && useTsx !== tsx())
+          settings.set("tsx", useTsx);
+        if (multi !== !!settings.get("multi")) settings.set("multi", multi);
+      });
+    },
     save(path: string, id: string = "file:" + crypto.randomUUID()) {
       const error = checkPath(
         path,

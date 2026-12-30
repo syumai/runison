@@ -219,7 +219,8 @@ export function esmMode(
   )
     return "script";
   for (const [path, text] of Object.entries(files)) {
-    if (!/\.[jt]sx?$|\.mjs$/.test(path)) continue;
+    if (/\.[jt]sx$/.test(path)) return server ? "server" : "script";
+    if (!/\.[jt]s$|\.mjs$/.test(path)) continue;
     if (/\b(?:from\s*|import\s*\(?\s*)["'](?!\.|\/|node:|http["'])/.test(text))
       return server ? "server" : "script";
   }

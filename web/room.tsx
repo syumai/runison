@@ -1,3 +1,4 @@
+import { usesTsx } from "../shared/esm-starters.ts";
 import { available } from "../shared/language-starters.ts";
 import { TemplateSelect } from "./template-select.tsx";
 import { templates, templateIds, type Template } from "../shared/templates.ts";
@@ -201,12 +202,14 @@ function Workspace({
   const [http, setHttp] = useState(false);
   const templateDialog = useRef<HTMLDialogElement>(null);
   const beforeTemplate = useRef("");
+  const [templateError, setTemplateError] = useState("");
   const [codeChanged, setCodeChanged] = useState(false);
   const [template, setTemplate] = useState<Template>("counter");
   const [modeSwitch, setModeSwitch] = useState(false);
   function promptTemplate(id: Template, switching = false) {
     if (!editor.current) return;
     beforeTemplate.current = editor.current.read();
+    setTemplateError("");
     setCodeChanged(false);
     setTemplate(id);
     setModeSwitch(switching);
@@ -228,6 +231,16 @@ function Workspace({
         return;
       }
       select(main);
+      if (ts) {
+        const problem = session.files.configure(
+          session.files.enabled(),
+          usesTsx(language, template),
+        );
+        if (problem) {
+          setTemplateError(problem);
+          return;
+        }
+      }
       session.replaceEntry(templates[template].code(language));
       if (!server) {
         setResult(undefined);
@@ -314,7 +327,7 @@ function Workspace({
     if (!active || active.id !== current) select(main);
     session.open(active ?? session.files.entry);
     session.configure(prefs, dark);
-  }, [active, current, prefs, dark, id, language]);
+  }, [active, current, prefs, dark, id, language, files]);
   useEffect(() => {
     localStorage.runisonWrap = String(wrap);
     const desktop = matchMedia("(min-width: 900px)");
@@ -582,11 +595,15 @@ function Workspace({
             <TemplateSelect
               language={language}
               value={template}
-              onChange={setTemplate}
+              onChange={(id) => {
+                setTemplateError("");
+                setTemplate(id);
+              }}
               serverOnly={modeSwitch}
             />
           )}
           <p>{templates[template].description}</p>
+          {templateError && <p role="alert">{templateError}</p>}
           <div className="template-notice" role="status">
             {codeChanged && (
               <strong>

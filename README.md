@@ -86,11 +86,11 @@ pnpm test
 
 Select **Multiple files** when creating a room, or enable it later in **Room settings**. The setting, paths and file contents are shared. Your open tabs and selection are local. Turn it off to work on the original main file alone. The extra files come back when you turn it on again.
 
-Use **New file** in Explorer and enter a path such as `lib/math.ts`. Folders appear automatically. Rename also moves a file. Renaming does not rewrite imports. Deleting a file removes it for everyone. The main file has a fixed name and runs regardless of which tab is selected.
+Use **New file** in Explorer and enter a path such as `lib/math.ts`. Folders appear automatically. Rename also moves a file. Renaming does not rewrite imports. Deleting a file removes it for everyone. Run always starts from the main file, regardless of the selected tab. TypeScript rooms can switch its extension between .ts and .tsx in Room settings.
 
 | Entry | Example dependency |
 | --- | --- |
-| `main.js`, `main.ts` | `import { double } from "./lib/math"` |
+| `main.js`, `main.ts`, `main.tsx` | `import { double } from "./lib/math"` |
 | `main.py` | `from lib.math import double` |
 | `main.rb` | `require_relative "lib/math"` |
 | `main.pl` | `use MathHelper` with `MathHelper.pm` |
@@ -108,7 +108,7 @@ console.log("<p>" + dayjs("2025-01-02").format("YYYY/MM/DD") + "</p>");
 ```
 
 - **Script** runs the bundle in the sandbox. Bare specifiers such as `"dayjs@1.11.13"` and `"npm:dayjs@1.11.13"` resolve through esm.sh. Use literal imports and pin versions for reproducible examples.
-- **Browser** runs the bundle in an isolated Preview when the entry starts with `// @preview` or a room module imports `react-dom`. Mount your UI on `document.getElementById("root")`. The React starter uses JSX in JavaScript and `createElement` in TypeScript. Browser state resets on Run.
+- **Browser** runs the bundle in an isolated Preview when the entry starts with `// @preview` or a room module imports `react-dom`. Mount your UI on `document.getElementById("root")`. Both React and Hono use JSX in JavaScript and TSX in TypeScript. Browser state resets on Run.
 - **HTTP server** runs a bundled fetch handler. Choose Hono server, press Serve and follow **View JSON**. Reload the home route to increment the counter. The 64 KiB program limit applies to sandbox scripts and servers, including bundled dependencies.
 
 Run or Serve downloads the requested modules from esm.sh in your browser. Review shared code and imports first. The CDN receives module URLs and your IP address. Requests omit credentials and referrers, reject redirects and allow only HTTPS on esm.sh. Each build allows 64 remote modules, 2 MiB per module and 4 MiB total. esbuild runs in a worker and bundles the code before execution. The Preview network policy still applies, including to scripts in printed HTML.
@@ -186,6 +186,10 @@ Output, Preview and Problems share one panel. On wide screens, dock it to the ri
 PHP supports mixed HTML and PHP templates in both single-file and multi-file rooms. Script mode starts fresh on every run. HTTP mode retains state between requests. Composer packages are unavailable.
 
 ## TypeScript rooms
+
+Choose **React counter** or **Hono server** to start with `main.tsx`. In an existing TypeScript room, open **Room settings** and select **Use TSX for the entry file**. This changes the shared entry extension without replacing its contents. In multiple-file rooms you can add `.tsx` components alongside regular `.ts` modules. Use `<T,>` for a generic arrow function in TSX to distinguish it from a tag.
+
+React uses the automatic JSX runtime. Start a browser entry with `// @preview` or import `react-dom/client`. The Hono example uses `/** @jsxImportSource https://esm.sh/hono@4.7.11/jsx */` in each JSX file to render HTML on the server. Runison checks component props and expressions with TypeScript. The built-in declarations for HTML elements are minimal.
 
 Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worker when you open a TypeScript room. The first visit downloads about 14 MB of compiler assets. Other languages skip this download. You can edit while the compiler loads.
 

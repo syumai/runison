@@ -46,6 +46,7 @@ async function initialize() {
       compilerOptions: {
         strict: true,
         target: "es2022",
+        jsx: "react-jsx",
         module: "esnext",
         moduleResolution: "bundler",
         allowImportingTsExtensions: true,
@@ -53,7 +54,7 @@ async function initialize() {
         noLib: true,
         skipLibCheck: true,
       },
-      include: ["*.ts", "project/**/*.ts"],
+      include: ["*.ts", "*.tsx", "project/**/*.ts", "project/**/*.tsx"],
     }),
   );
   return { api: new API({ transport }), transport };
@@ -85,13 +86,24 @@ async function perform({ action, code, pos, queries, project }: Request) {
   const sources: Record<string, string> = { [file]: code };
   if (project)
     for (const [path, text] of Object.entries(project.files)) {
-      if (path.endsWith(".ts")) sources["/src/project/" + path] = text;
+      if (/\.tsx?$/.test(path)) sources["/src/project/" + path] = text;
     }
+  if (Object.keys(sources).some((path) => path.endsWith(".tsx")))
+    sources["/src/jsx.d.ts"] = `
+declare namespace JSX {
+  interface Element {}
+  interface IntrinsicElements {
+    [tag: string]: Record<string, unknown>;
+  }
+}
+declare module "react/jsx-runtime" {}
+declare module "https://esm.sh/hono@4.7.11/jsx/jsx-runtime" {}
+`;
   // Describe the pinned starter APIs locally. Type checking never downloads
   // executable packages or declarations from a shared room.
   if (
     Object.values(sources).some((text) =>
-      text.includes("https://esm.sh/react@19.1.0"),
+      /https:\/\/esm\.sh\/react(?:-dom)?@19\.1\.0/.test(text),
     )
   )
     sources["/src/react-starter.d.ts"] = `
@@ -113,7 +125,7 @@ declare module "https://esm.sh/react-dom@19.1.0/client" {
     sources["/src/hono-starter.d.ts"] = `
 declare module "https://esm.sh/hono@4.7.11" {
   interface Context {
-    html(body: string): Response;
+    html(body: string | JSX.Element): Response;
     json(value: unknown): Response;
     text(body: string): Response;
     req: { param(key: string): string };

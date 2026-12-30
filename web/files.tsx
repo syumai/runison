@@ -30,6 +30,8 @@ function Icon({ path }: { path: string }) {
   const lang = (Object.keys(extensions) as Language[]).find(
     (l) => extensions[l] === ext,
   );
+  if (ext === "tsx" || ext === "jsx")
+    return <Logo language={ext === "tsx" ? "typescript" : "javascript"} />;
   if (lang) return <Logo language={lang} />;
   if (ext === "json") return <Braces />;
   if (ext === "txt" || ext === "md") return <FileText />;
@@ -46,6 +48,7 @@ export function RoomSettings({
   ready: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState("");
   return (
     <>
       <button
@@ -53,6 +56,7 @@ export function RoomSettings({
         aria-label="Room settings"
         disabled={!ready}
         onClick={() => {
+          setError("");
           dialog.current?.querySelector("form")?.reset();
           dialog.current?.showModal();
         }}
@@ -67,8 +71,17 @@ export function RoomSettings({
               (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
                 "value",
               ) === "save"
-            )
-              project?.toggle(new FormData(e.currentTarget).has("multi"));
+            ) {
+              const data = new FormData(e.currentTarget);
+              const problem = project?.configure(
+                data.has("multi"),
+                data.has("tsx"),
+              );
+              if (problem) {
+                e.preventDefault();
+                setError(problem);
+              }
+            }
           }}
         >
           <h2>
@@ -81,11 +94,22 @@ export function RoomSettings({
             <input type="checkbox" defaultChecked={enabled} name="multi" />
             Multiple files
           </label>
+          {project?.language === "typescript" && (
+            <label key={"tsx" + project.tsx()} className="check-row">
+              <input
+                name="tsx"
+                type="checkbox"
+                defaultChecked={project.tsx()}
+              />
+              Use TSX for the entry file
+            </label>
+          )}
           <p>
             Shared with everyone in this room. Run starts from{" "}
-            <strong>{project?.entry.path}</strong>. Turning this off hides extra
-            files without deleting them.
+            <strong>{project?.entry.path}</strong>. Disabling multiple files
+            hides extra files without deleting them.
           </p>
+          {error && <p role="alert">{error}</p>}
           <button value="save" className="save-room">
             Save room settings
           </button>

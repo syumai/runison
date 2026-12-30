@@ -32,8 +32,13 @@ function resolveModule(
       if (Object.hasOwn(files, base + suffix))
         return { namespace: "room", path: base + suffix };
     }
-    const ts = base.replace(/\.js$/, ".ts");
-    if (Object.hasOwn(files, ts)) return { namespace: "room", path: ts };
+    if (/\.jsx?$/.test(base)) {
+      for (const ext of [".ts", ".tsx"]) {
+        const candidate = base.replace(/\.jsx?$/, ext);
+        if (Object.hasOwn(files, candidate))
+          return { namespace: "room", path: candidate };
+      }
+    }
     throw new Error("Cannot find module " + specifier);
   }
   const url = new URL(
@@ -79,6 +84,8 @@ export async function bundle(
     format: "esm",
     platform: "browser",
     target: "es2022",
+    jsx: "automatic",
+    jsxImportSource: "https://esm.sh/react@19.1.0",
     minify: true,
     legalComments: "none",
     logLevel: "silent",

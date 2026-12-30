@@ -1,3 +1,4 @@
+import { usesTsx } from "../shared/esm-starters.ts";
 import { starter } from "./project-starters.ts";
 import { projects, isProject } from "../shared/projects.ts";
 import { templates, isTemplate } from "../shared/templates.ts";
@@ -56,6 +57,8 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
     template: string | null,
   ) {
     const seed = new Y.Doc();
+    if (usesTsx(language, template))
+      seed.getMap<boolean>("settings").set("tsx", true);
     if (multi) {
       const id = isProject(template) ? template : "basic";
       const { entry, files } = starter(id, language);
