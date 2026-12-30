@@ -152,6 +152,7 @@ async function perform({ action, code, pos, queries, project }: Request) {
     sources["/src/jsx.d.ts"] = `
 declare namespace JSX {
   interface Element {}
+  interface IntrinsicAttributes { key?: string | number }
   interface IntrinsicElements {
     [tag: string]: Record<string, unknown>;
   }

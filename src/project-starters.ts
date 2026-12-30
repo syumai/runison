@@ -148,7 +148,7 @@ function rankScores(array $scores): array {
   }
 }
 
-const page = (tea: string, coffee: string) => `<!doctype html>
+const pollPage = (buttons: string) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Break time</title>
@@ -161,10 +161,13 @@ const page = (tea: string, coffee: string) => `<!doctype html>
 </style>
 <h2>Time for a break?</h2>
 <form method="post">
-  <button class="tea" formaction="./tea">Tea &middot; ${tea}</button>
-  <button class="coffee" formaction="./coffee">Coffee &middot; ${coffee}</button>
+${buttons}
 </form>
 <a href="./">Refresh votes</a>`;
+
+const page = (tea: string, coffee: string) =>
+  pollPage(`  <button class="tea" formaction="./tea">Tea &middot; ${tea}</button>
+  <button class="coffee" formaction="./coffee">Coffee &middot; ${coffee}</button>`);
 
 function poll(language: Language): Starter {
   switch (language) {
@@ -193,7 +196,13 @@ export default {
         files: {
           [typed ? "views/poll.ts" : "views/poll.js"]:
             `export function render(${typed ? "tea: number, coffee: number" : "tea, coffee"}) {
-  return \`${page("${tea}", "${coffee}")}\`;
+  return \`${pollPage(`  \${voteButton("Tea", tea)}
+  \${voteButton("Coffee", coffee)}`)}\`;
+}
+
+function voteButton(${typed ? 'label: "Tea" | "Coffee", votes: number' : "label, votes"}) {
+  const name = label.toLowerCase();
+  return \`<button class="\${name}" formaction="./\${name}">\${label} &middot; \${votes}</button>\`;
 }
 `,
         },

@@ -4,7 +4,7 @@ import type { build as buildModules, Loader } from "esbuild-wasm";
 import { limited } from "../src/limited.ts";
 import type { Sources } from "./project.ts";
 
-function resolveModule(
+export function resolveModule(
   specifier: string,
   importer: string,
   remote: boolean,

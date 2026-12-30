@@ -23,7 +23,7 @@ Check **Multiple files** before creating a room to choose a project in any suppo
 | Leaderboard | Change a player's scores and press **Run**. The entry file loads the data and a ranking module to print the standings. |
 | Live poll | Press **Serve**, vote for tea or coffee and share the server URL. The request handler keeps the votes in memory and a separate view renders the results. Votes reset when the server restarts. |
 
-JavaScript and TypeScript also offer **React counter**, **React server** and **Hono server** in both file modes. In multiple-file rooms, the component or HTML view lives in its own file.
+JavaScript and TypeScript also offer **React counter**, **React server** and **Hono server** in both file modes. Each view keeps its child components in the same file. For example, in a multi-file TypeScript **Hono server** room, edit the forms in `views/Board.tsx`, the voting rules and `Idea` type in `ideas.ts`, and the routes in `main.tsx`.
 
 ### HTML template examples
 
@@ -237,7 +237,7 @@ PHP supports mixed HTML and PHP templates in both single-file and multi-file roo
 
 ## TypeScript rooms
 
-Choose **React counter** or **Hono server** to start with `main.tsx`. In an existing TypeScript room, open **Room settings** and select **Use TSX for the entry file**. This changes the shared entry extension without replacing its contents. In multiple-file rooms you can add `.tsx` components alongside regular `.ts` modules. Use `<T,>` for a generic arrow function in TSX to distinguish it from a tag.
+Choose **React counter**, **React server** or **Hono server** to start with `main.tsx`. In an existing TypeScript room, open **Room settings** and select **Use TSX for the entry file**. This changes the shared entry extension without replacing its contents. In multiple-file rooms you can add `.tsx` components alongside regular `.ts` modules. Use `<T,>` for a generic arrow function in TSX to distinguish it from a tag.
 
 React uses the automatic JSX runtime. Start a browser entry with `// @preview` or import `react-dom/client`. Hono uses `@jsxImportSource` to render HTML on the server. In the multi-file starter, `hono/jsx` resolves through the `hono/` prefix in the import map. Runison checks component props and expressions with TypeScript. The built-in declarations for HTML elements are minimal.
 

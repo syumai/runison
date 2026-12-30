@@ -19,12 +19,14 @@ Shared counter
 
 const javascript = (typed: boolean) => `let count = 0;
 
+function renderCounter(count${typed ? ": number" : ""}) {
+  return \`${page("${count}")}\`;
+}
+
 export default {
   fetch(request${typed ? ": Request" : ""}) {
     if (request.method === "POST") count++;
-
-    const html = \`${page("${count}")}\`;
-    return new Response(html, {
+    return new Response(renderCounter(count), {
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
   },
