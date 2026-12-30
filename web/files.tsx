@@ -1,3 +1,4 @@
+import { Explorer, useExplorerDrop } from "./explorer.tsx";
 import {
   useEffect,
   useRef,
@@ -166,6 +167,10 @@ export function FileBar({ files, project, active, select, ref }: Props) {
     select(id);
     if (matchMedia("(max-width: 700px)").matches) showTree(false);
   }
+  const drop = useExplorerDrop(project, files, (dir, id) => {
+    fold((paths) => paths.filter((path) => !dir.startsWith(path)));
+    if (id) open(id);
+  });
   function edit(title: string, file?: SourceFile, dir = "") {
     setAction({ title, file, dir });
     setError("");
@@ -224,7 +229,13 @@ export function FileBar({ files, project, active, select, ref }: Props) {
             closed = folded.includes(path);
           return (
             <div key={path}>
-              <div className="file-row" style={{ paddingLeft: 8 + level * 14 }}>
+              <div
+                className="file-row"
+                data-dir={path}
+                data-drop={drop.target === path}
+                {...drop.draggable(path)}
+                style={{ paddingLeft: 8 + level * 14 }}
+              >
                 <button
                   aria-expanded={!closed}
                   onClick={() =>
@@ -257,6 +268,8 @@ export function FileBar({ files, project, active, select, ref }: Props) {
             <div
               className="file-row"
               key={f.id}
+              data-dir={prefix}
+              {...(f.id === main ? {} : drop.draggable(f.path))}
               data-current={active.id === f.id}
               style={{ paddingLeft: 14 + level * 14 }}
             >
@@ -290,27 +303,38 @@ export function FileBar({ files, project, active, select, ref }: Props) {
   return (
     <>
       {tree && (
-        <aside className="file-tree" aria-label="Files">
-          <div className="tree-top">
-            <strong>Explorer</strong>
-            <button
-              title="New file"
-              aria-label="New file"
-              onClick={() => edit("New file")}
-            >
-              <FilePlus2 />
-            </button>
-            <button
-              title="Hide explorer"
-              aria-label="Hide explorer"
-              onClick={() => showTree(false)}
-            >
-              <X />
-            </button>
-          </div>
-          {branch("")}
-        </aside>
+        <Explorer>
+          <aside
+            className="file-tree"
+            aria-label="Files"
+            {...drop.events}
+            data-drop={drop.target === ""}
+            aria-busy={drop.busy}
+          >
+            <div className="tree-top">
+              <strong title="Drop files or folders here to import at the root">
+                {drop.busy ? "Reading…" : "Explorer"}
+              </strong>
+              <button
+                title="New file"
+                aria-label="New file"
+                onClick={() => edit("New file")}
+              >
+                <FilePlus2 />
+              </button>
+              <button
+                title="Hide explorer"
+                aria-label="Hide explorer"
+                onClick={() => showTree(false)}
+              >
+                <X />
+              </button>
+            </div>
+            {branch("")}
+          </aside>
+        </Explorer>
       )}
+      {drop.modal}
       <div className="file-bar">
         {!tree && (
           <button

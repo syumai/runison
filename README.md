@@ -86,6 +86,10 @@ pnpm test
 
 Select **Multiple files** when creating a room, or enable it later in **Room settings**. The setting, paths and file contents are shared. Your open tabs and selection are local. Turn it off to work on the original main file alone. The extra files come back when you turn it on again.
 
+Drop files or folders from your computer onto Explorer to import them, or onto a folder to import there. Review the selected paths before sharing. Existing files are unchecked by default. Check a **Replace** row to overwrite the room copy. Imports preserve the folder hierarchy and accept up to 200 UTF-8 text files and 1 MiB per drop. Hidden items, `node_modules`, binary files and empty folders are skipped. The separate 64 KiB execution limit still applies.
+
+Drag files or folders within Explorer to move them. Drop on the Explorer heading or empty space to move to the root. The entry file stays at the root. Drag the right edge or focus it and press the arrow keys to resize. Double-click the edge or press Enter to restore the default width. The width is saved in this browser.
+
 Use **New file** in Explorer and enter a path such as `lib/math.ts`. Folders appear automatically. Rename also moves a file. Renaming does not rewrite imports. Deleting a file removes it for everyone. Run always starts from the main file, regardless of the selected tab. TypeScript rooms can switch its extension between .ts and .tsx in Room settings.
 
 | Entry | Example dependency |
