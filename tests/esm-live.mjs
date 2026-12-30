@@ -8,7 +8,7 @@ test("Real esm.sh modules run in the isolated Preview", async (t) => {
   t.after(() => browser.close());
   for (const language of ["JavaScript", "TypeScript"])
     for (const multi of [false, true])
-      for (const template of ["react", "hono"]) {
+      for (const template of ["react", "hono", "react-server"]) {
         await t.test(
           [language, multi ? "multiple" : "single", template].join(" "),
           async (t) => {
@@ -39,12 +39,38 @@ test("Real esm.sh modules run in the isolated Preview", async (t) => {
               await frame.getByText("Count 1").waitFor();
             } else {
               try {
-                await frame.getByText("Visits: 1").waitFor();
-                await frame.getByText("View JSON").click();
-                await frame
-                  .getByText(/"visits":1/)
-                  .first()
-                  .waitFor();
+                const url = await page
+                  .locator(".server-bar a")
+                  .getAttribute("href");
+                if (template === "react-server") {
+                  await frame.getByText("Book 1", { exact: true }).click();
+                  await frame.getByText(/11 seats available/).waitFor();
+                  assert.match(await (await fetch(url)).text(), /Release 1/);
+                  await frame.getByText("Refresh").click();
+                  await frame.getByText("Release 1", { exact: true }).click();
+                  await frame.getByText(/12 seats available/).waitFor();
+                } else {
+                  await frame
+                    .getByPlaceholder("Suggest an idea")
+                    .fill("More examples");
+                  await frame.getByText("Add idea").click();
+                  await frame.getByText("More examples").waitFor();
+                  await frame.getByText("▲ 0").click();
+                  await frame.getByText("▲ 1").waitFor();
+                  assert.deepEqual(
+                    await (await fetch(new URL("api/ideas/3", url))).json(),
+                    { id: 3, title: "More examples", votes: 1 },
+                  );
+                  assert.equal(
+                    (await fetch(new URL("api/ideas/99", url))).status,
+                    404,
+                  );
+                  await frame.getByText("View JSON").click();
+                  await frame
+                    .getByText(/"More examples","votes":1/)
+                    .first()
+                    .waitFor();
+                }
               } finally {
                 await page.getByRole("button", { name: "Stop server" }).click();
               }

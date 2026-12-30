@@ -1,3 +1,4 @@
+import { serverBundleKiB, scriptBundleKiB } from "../shared/limits.ts";
 import { readImportMap, roomOrigin } from "./import-map.ts";
 import { build, initialize, type Loader } from "esbuild-wasm";
 import wasmURL from "esbuild-wasm/esbuild.wasm?url";
@@ -92,7 +93,7 @@ export async function bundle(
     platform: "browser",
     target: "es2022",
     jsx: "automatic",
-    jsxImportSource: map ? "react" : "https://esm.sh/react@19.1.0",
+    jsxImportSource: map ? "react" : "https://esm.sh/react@19.3.1",
     minify: true,
     legalComments: "none",
     logLevel: "silent",
@@ -120,7 +121,7 @@ export async function bundle(
               return { namespace: "builtin", path: "http" };
             const specifier =
               !remote && args.path === "react/jsx-runtime"
-                ? "https://esm.sh/react@19.1.0/jsx-runtime"
+                ? "https://esm.sh/react@19.3.1/jsx-runtime"
                 : args.path;
             const resolved = resolveModule(
               specifier,
@@ -203,9 +204,10 @@ addEventListener("unhandledrejection", event=>report(event.reason));
   }
   const adapter = server ? (await import("./guest-http.js?raw")).default : "";
   const program = `await (async()=>{\n${adapter}\n${code}\n})()`;
-  if (new TextEncoder().encode(program).length > 65536)
+  const limit = server ? serverBundleKiB : scriptBundleKiB;
+  if (new TextEncoder().encode(program).length > limit * 1024)
     throw new Error(
-      "The bundled program exceeds the 64 KiB sandbox limit. Import a smaller module or a package subpath.",
+      `The bundled program exceeds the ${limit} KiB sandbox limit. Import a smaller module or a package subpath.`,
     );
   return { code: program };
 }

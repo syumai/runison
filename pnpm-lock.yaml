@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@sandbox-workers/javascript@0.2.3': 4320e0c130a3062e0a7d283a41c16687292c240639d432073ae68368ee09ed66
+
 importers:
 
   .:
@@ -161,7 +164,7 @@ importers:
     dependencies:
       '@sandbox-workers/javascript':
         specifier: 0.2.3
-        version: 0.2.3
+        version: 0.2.3(patch_hash=4320e0c130a3062e0a7d283a41c16687292c240639d432073ae68368ee09ed66)
       '@sandbox-workers/perl':
         specifier: 0.2.3
         version: 0.2.3
@@ -1946,7 +1949,7 @@ snapshots:
       '@bjorn3/browser_wasi_shim': 0.4.2
       '@sandbox-engines/core': 0.2.3
 
-  '@sandbox-workers/javascript@0.2.3': {}
+  '@sandbox-workers/javascript@0.2.3(patch_hash=4320e0c130a3062e0a7d283a41c16687292c240639d432073ae68368ee09ed66)': {}
 
   '@sandbox-workers/perl@0.2.3': {}
 

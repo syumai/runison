@@ -1,0 +1,13 @@
+diff --git a/dist/worker.js b/dist/worker.js
+index 49b2f5f97a446504c5397eb20b16ae20e0ce8a26..b786b00ef60e5b02b577cd2460e78f59a345b14d 100644
+--- a/dist/worker.js
++++ b/dist/worker.js
+@@ -2837,7 +2837,7 @@ var InterpreterServer = class {
+ 			if (!INTERPRETER_KEY_PATTERN.test(key)) throw new ApiError(400, "Invalid interpreter key");
+ 			const meta = this.ensureInterpreterMeta(key);
+ 			if (typeof args?.code !== "string" || !args.code.trim()) throw new ApiError(400, "Non-empty code is required");
+-			if (new TextEncoder().encode(args.code).length > 65536) throw new ApiError(413, "Code exceeds 64 KiB");
++			if (new TextEncoder().encode(args.code).length > 262144) throw new ApiError(413, "Code exceeds 256 KiB");
+ 			const envVars = validateEnvVarsObject(args?.envVars) ?? {};
+ 			if (typeof args?.contextId !== "string" || !args.contextId) throw new ApiError(400, "contextId must be a non-empty string");
+ 			const workspaceManifest = validateWorkspaceManifest(args?.workspace);

@@ -1,3 +1,4 @@
+import { serverBundleKiB, scriptBundleKiB } from "../shared/limits.ts";
 import { isLanguage } from "../shared/languages.ts";
 import type { Hono } from "hono";
 import type { Env } from "./room.ts";
@@ -24,19 +25,26 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
         code,
         ttlSeconds = 300,
       } = JSON.parse(
-        new TextDecoder().decode(await limited(c.req.raw.body, 96 * 1024)),
+        new TextDecoder().decode(await limited(c.req.raw.body, 384 * 1024)),
       ));
     } catch {
-      return c.text("Invalid server project or project over 96 KiB", 400);
+      return c.text("Invalid server project or project over 384 KiB", 400);
     }
     if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 300)
       return c.text("Choose a lifetime of 1–300 seconds", 400);
+    if (!isLanguage(language)) return c.text("Unsupported language", 400);
+    const limit =
+      language === "javascript" || language === "typescript"
+        ? serverBundleKiB
+        : scriptBundleKiB;
     if (
       typeof code !== "string" ||
-      new TextEncoder().encode(code).length > 65536
+      new TextEncoder().encode(code).length > limit * 1024
     )
-      return c.text("Invalid server program or program exceeds 64 KiB", 400);
-    if (!isLanguage(language)) return c.text("Unsupported language", 400);
+      return c.text(
+        `Invalid server program or program exceeds ${limit} KiB`,
+        400,
+      );
     const ns = c.env.SERVERS;
     const local = c.env.ENVIRONMENT === "development";
     if (

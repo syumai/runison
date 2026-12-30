@@ -1,3 +1,4 @@
+import { reactServerUrl } from "../shared/esm-starters.ts";
 import { readImportMap, roomOrigin } from "./import-map.ts";
 import {
   API,
@@ -75,6 +76,11 @@ function aliases(project: Request["project"]) {
       // A partially edited JSON file must not stop diagnostics. Run reports it.
     }
     const pinned = [
+      reactServerUrl,
+      "https://esm.sh/react@19.3.1",
+      "https://esm.sh/react-dom@19.3.1/client",
+      "https://esm.sh/hono@5.0.6",
+      "https://esm.sh/hono@5.0.6/jsx/jsx-runtime",
       "https://esm.sh/react@19.1.0",
       "https://esm.sh/react-dom@19.1.0/client",
       "https://esm.sh/hono@4.7.11",
@@ -151,16 +157,22 @@ declare namespace JSX {
   }
 }
 declare module "react/jsx-runtime" {}
+declare module "https://esm.sh/hono@5.0.6/jsx/jsx-runtime" {}
 declare module "https://esm.sh/hono@4.7.11/jsx/jsx-runtime" {}
 `;
   // Describe the pinned starter APIs locally. Type checking never downloads
   // executable packages or declarations from a shared room.
   if (
     Object.values(sources).some((text) =>
-      /https:\/\/esm\.sh\/react(?:-dom)?@19\.1\.0/.test(text),
+      /https:\/\/esm\.sh\/react(?:-dom)?@19\.(1\.0|3\.1)/.test(text),
     )
   )
     sources["/src/react-starter.d.ts"] = `
+declare module "${reactServerUrl}" {
+  export function renderToStaticMarkup(node: JSX.Element): string;
+}
+declare module "https://esm.sh/react@19.3.1" {export * from "https://esm.sh/react@19.1.0"}
+declare module "https://esm.sh/react-dom@19.3.1/client" {export * from "https://esm.sh/react-dom@19.1.0/client"}
 declare const document: { getElementById(id: string): object | null };
 declare module "https://esm.sh/react@19.1.0" {
   export function createElement(type: string | (() => object), props?: object | null, ...children: unknown[]): object;
@@ -172,17 +184,20 @@ declare module "https://esm.sh/react-dom@19.1.0/client" {
 `;
   if (
     project?.server &&
-    Object.values(sources).some((text) =>
-      text.includes("https://esm.sh/hono@4.7.11"),
+    Object.values(sources).some(
+      (text) =>
+        text.includes("https://esm.sh/hono@4.7.11") ||
+        text.includes("https://esm.sh/hono@5.0.6"),
     )
   )
     sources["/src/hono-starter.d.ts"] = `
-declare module "https://esm.sh/hono@4.7.11" {
+declare module "https://esm.sh/hono@4.7.11" {export * from "https://esm.sh/hono@5.0.6"}
+declare module "https://esm.sh/hono@5.0.6" {
   interface Context {
     html(body: string | JSX.Element): Response;
-    json(value: unknown): Response;
+    json(value: unknown,status?:number): Response;
     text(body: string): Response;
-    req: { param(key: string): string };
+    req: { text():Promise<string>; param(key: string): string };
   }
   export class Hono {
     get(path: string, handler: (c: Context) => Response | Promise<Response>): this;
@@ -193,6 +208,7 @@ declare module "https://esm.sh/hono@4.7.11" {
 `;
   if (project?.server)
     sources["/src/server.d.ts"] = `
+declare class URLSearchParams {constructor(input?:string);get(key:string):string|null}
 declare class Headers {get(name:string):string|null;set(name:string,value:string):void}
 declare class Request {method:string;url:string;headers:Headers;text():Promise<string>;json():Promise<any>}
 declare class Response {constructor(body?:string|null,init?:{status?:number;headers?:Record<string,string>});static json(value:unknown,init?:object):Response}

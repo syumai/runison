@@ -87,3 +87,27 @@ test("HTTP mode shares one stateful context, supports Node listen and replaces o
   await p.locator(".server-bar").waitFor({ state: "hidden" });
   assert.equal((await fetch(second)).status, 410);
 });
+
+test("Only JS and TS servers accept programs up to 256 KiB", async () => {
+  const create = (language, bytes) =>
+    fetch(base + "/api/servers", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        language,
+        ttlSeconds: 5,
+        code: 'globalThis.__serve=()=>({status:200,body:"ok",headers:{}});void 0;'.padEnd(
+          bytes,
+        ),
+      }),
+    });
+  const result = await create("javascript", 256 * 1024);
+  assert.equal(result.status, 201);
+  assert.equal(await (await fetch((await result.json()).url)).text(), "ok");
+  for (const language of ["typescript", "javascript", "ruby"]) {
+    const limit = language === "ruby" ? 64 : 256;
+    const rejected = await create(language, limit * 1024 + 1);
+    assert.equal(rejected.status, 400);
+    assert.match(await rejected.text(), new RegExp(limit + " KiB"));
+  }
+});

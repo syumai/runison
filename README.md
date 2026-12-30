@@ -23,7 +23,7 @@ Check **Multiple files** before creating a room to choose a project in any suppo
 | Leaderboard | Change a player's scores and press **Run**. The entry file loads the data and a ranking module to print the standings. |
 | Live poll | Press **Serve**, vote for tea or coffee and share the server URL. The request handler keeps the votes in memory and a separate view renders the results. Votes reset when the server restarts. |
 
-JavaScript and TypeScript also offer **React counter** and **Hono server** in both file modes. In multiple-file rooms, the component or HTML view lives in its own file.
+JavaScript and TypeScript also offer **React counter**, **React server** and **Hono server** in both file modes. In multiple-file rooms, the component or HTML view lives in its own file.
 
 ### HTML template examples
 
@@ -86,7 +86,7 @@ pnpm test
 
 Select **Multiple files** when creating a room, or enable it later in **Room settings**. The setting, paths and file contents are shared. Your open tabs and selection are local. Turn it off to work on the original main file alone. The extra files come back when you turn it on again.
 
-Drop files or folders from your computer onto Explorer to import them, or onto a folder to import there. Review the selected paths before sharing. Existing files are unchecked by default. Check a **Replace** row to overwrite the room copy. Imports preserve the folder hierarchy and accept up to 200 UTF-8 text files and 1 MiB per drop. Hidden items, `node_modules`, binary files and empty folders are skipped. The separate 64 KiB execution limit still applies.
+Drop files or folders from your computer onto Explorer to import them, or onto a folder to import there. Review the selected paths before sharing. Existing files are unchecked by default. Check a **Replace** row to overwrite the room copy. Imports preserve the folder hierarchy and accept up to 200 UTF-8 text files and 1 MiB per drop. Hidden items, `node_modules`, binary files and empty folders are skipped. The execution limits below still apply.
 
 Drag files or folders within Explorer to move them. Drop on the Explorer heading or empty space to move to the root. The entry file stays at the root. Drag the right edge or focus it and press the arrow keys to resize. Double-click the edge or press Enter to restore the default width. The width is saved in this browser.
 
@@ -100,7 +100,7 @@ Use **New file** in Explorer and enter a path such as `lib/math.ts`. Folders app
 | `main.pl` | `use MathHelper` with `MathHelper.pm` |
 | `main.php` | `require __DIR__ . "/lib/math.php"` |
 
-Projects are packaged in the browser for one sandbox execution. The 64 KiB runtime limit includes wrappers and dependencies. There is no package installation or general disk access. For local JS and TS projects, Sucrase transforms local modules, JSON imports return parsed values and other assets import as text. TypeScript 7 still checks TS sources in the editor. Python, Ruby and Perl support module imports in memory. PHP files run in a fresh temporary directory, including mixed PHP/HTML templates.
+Projects are packaged in the browser for one sandbox execution. JavaScript and TypeScript HTTP servers accept up to 256 KiB. Scripts and other sandbox servers accept up to 64 KiB. These limits include wrappers and bundled dependencies. There is no package installation or general disk access. For local JS and TS projects, Sucrase transforms local modules, JSON imports return parsed values and other assets import as text. TypeScript 7 still checks TS sources in the editor. Python, Ruby and Perl support module imports in memory. PHP files run in a fresh temporary directory, including mixed PHP/HTML templates.
 
 ## ES modules via esm.sh
 
@@ -113,7 +113,7 @@ console.log("<p>" + dayjs("2025-01-02").format("YYYY/MM/DD") + "</p>");
 
 - **Script** runs the bundle in the sandbox. Bare specifiers such as `"dayjs@1.11.13"` and `"npm:dayjs@1.11.13"` resolve through esm.sh. Use literal imports and pin versions for reproducible examples.
 - **Browser** runs the bundle in an isolated Preview when the entry starts with `// @preview` or a room module imports `react-dom`. Mount your UI on `document.getElementById("root")`. Both React and Hono use JSX in JavaScript and TSX in TypeScript. Browser state resets on Run.
-- **HTTP server** runs a bundled fetch handler. Choose Hono server, press Serve and follow **View JSON**. Reload the home route to increment the counter. The 64 KiB program limit applies to sandbox scripts and servers, including bundled dependencies.
+- **HTTP server** runs a bundled fetch handler. Choose **Hono server** to suggest and vote on ideas, then inspect `/api/ideas` or `/api/ideas/:id`. Choose **React server** to try server-side rendering with a shared seat map. Press **Serve** and share the preview URL. State lasts until the server stops or expires.
 
 Run or Serve downloads the requested modules from esm.sh in your browser. Review shared code and imports first. The CDN receives module URLs and your IP address. Requests omit credentials and referrers, reject redirects and allow only HTTPS on esm.sh. Each build allows 64 remote modules, 2 MiB per module and 4 MiB total. esbuild runs in a worker and bundles the code before execution. The Preview network policy still applies, including to scripts in printed HTML.
 

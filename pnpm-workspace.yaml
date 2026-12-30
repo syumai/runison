@@ -15,3 +15,5 @@ minimumReleaseAgeExclude:
   - '@sandbox-workers/perl@0.2.3'
   - '@sandbox-workers/ruby@0.2.3'
   - '@sandbox-workers/php@0.2.3'
+patchedDependencies:
+  '@sandbox-workers/javascript@0.2.3': patches/@sandbox-workers__javascript@0.2.3.patch
