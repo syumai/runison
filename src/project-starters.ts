@@ -153,12 +153,8 @@ const page = (tea: string, coffee: string) => `<!doctype html>
 <meta name="viewport" content="width=device-width">
 <title>Break time</title>
 <style>
-  body { font: 16px system-ui; text-align: center; color: #27253d; margin: 2rem auto }
-  form { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem }
-  button { padding: 1rem; border: none; border-radius: .8rem; cursor: pointer;
-           background: #def6e8; color: #155c45; font: bold 1.1rem system-ui }
-  button + button { background: #f8e7d9; color: #77482d }
-  a { display: inline-block; margin-top: 1.5rem; color: #6150bf }
+  body { font-family: system-ui; text-align: center }
+  button { font: inherit; padding: .6rem 1rem; margin-bottom: 1rem }
 </style>
 <h2>Time for a break?</h2>
 <form method="post">
