@@ -12,6 +12,7 @@ export async function pack(
   entry: string,
   files: Sources,
   server = false,
+  adapter = "",
 ) {
   const code = files[entry];
   const rest = Object.entries(files).filter(([path]) => path !== entry);
@@ -19,7 +20,7 @@ export async function pack(
     return code;
   if (language === "javascript" || language === "typescript") {
     const { transform } = await import("sucrase");
-    const adapter = server ? (await import("./guest-http.js?raw")).default : "";
+    if (server && !adapter) throw new Error("Missing HTTP adapter");
     const modules = Object.entries(files)
       .filter(([path]) => !path.endsWith(".d.ts"))
       .map(([path, text]) => {

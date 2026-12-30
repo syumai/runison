@@ -1,3 +1,4 @@
+import { registerMcp } from "./mcp.ts";
 import { available } from "../shared/language-starters.ts";
 import { isProject } from "../shared/projects.ts";
 import { isTemplate } from "../shared/templates.ts";
@@ -17,6 +18,7 @@ import type { RunResponse } from "../shared/run-types.ts";
 
 const app = new Hono<{ Bindings: Env }>();
 hosting(app);
+registerMcp(app);
 
 app.get("/rooms/:id", (c) => {
   if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);

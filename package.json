@@ -46,6 +46,7 @@
     "@fontsource-variable/nunito": "^6.0.1",
     "@fontsource/jetbrains-mono": "^6.0.1",
     "@lezer/highlight": "^1.2.5",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@replit/codemirror-indentation-markers": "^6.5.3",
     "@replit/codemirror-minimap": "^0.5.2",
     "@replit/codemirror-vim": "^6.4.0",
@@ -62,7 +63,8 @@
     "y-durableobjects": "2.1.0",
     "y-protocols": "^1.0.7",
     "y-websocket": "^3.1.0",
-    "yjs": "^13.6.33"
+    "yjs": "^13.6.33",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",

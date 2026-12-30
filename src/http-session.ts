@@ -10,7 +10,7 @@ import {
 
 const lifetime = 300_000;
 type Lease = {
-  language: Language;
+  language: Language | "html";
   token: string;
   expiresAt: number;
   remaining: number;
@@ -63,7 +63,7 @@ export class HttpSession extends DurableObject<Env> {
     if (error) throw new Error(error.name + ": " + error.message);
     return results[0]?.json;
   }
-  async start(language: Language, code: string, ttlSeconds: number) {
+  async start(language: Language | "html", code: string, ttlSeconds: number) {
     const session = {
       language,
       token: crypto.randomUUID(),
@@ -71,6 +71,11 @@ export class HttpSession extends DurableObject<Env> {
       remaining: 100,
     };
     const storage = this.ctx.storage;
+    if (language === "html") {
+      await storage.setAlarm(session.expiresAt);
+      await storage.put({ html: code, lease: session });
+      return session;
+    }
     await storage.put("interpreter", language);
     await storage.setAlarm(session.expiresAt);
     try {
@@ -120,6 +125,14 @@ export class HttpSession extends DurableObject<Env> {
         status === 410 ? "Server expired" : "Request limit reached",
         { status },
       );
+    }
+    if (outcome === "html") {
+      const html = await this.ctx.storage.get<string>("html");
+      return html === undefined
+        ? new Response("Server expired", { status: 410 })
+        : new Response(html, {
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          });
     }
     try {
       const language = outcome;

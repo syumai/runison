@@ -2,7 +2,7 @@
 
 [Open Runison](https://runison.syumai.app/)
 
-Runison is a collaborative code playground for JavaScript, TypeScript, Python, Ruby, Perl and PHP. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
+Runison is a collaborative code playground for JavaScript, TypeScript, Python, Ruby, Perl and PHP. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Script output goes to the client that ran it.
 
 ## Try a template
 
@@ -52,6 +52,30 @@ puts ERB.new(source).result_with_hash(books: ["Pride & Prejudice"])
 ```
 
 The Ruby and Python adapters provide read-only access to additional room files in memory. Use Ruby’s `File.read` or Python’s `open` and `Path.read_text`. ERB evaluates Ruby expressions, so review shared views as well as the entry point before running a project.
+
+## Remote MCP for coding agents
+
+Connect an MCP client using Streamable HTTP at `https://runison.syumai.app/mcp`. No local server or API key is needed. For Codex, run
+
+```sh
+codex mcp add runison --url https://runison.syumai.app/mcp
+```
+
+Try asking your agent to “Create a TypeScript room with the multi-file Hono template. Add a health route, deploy a two-minute preview, and share both links.”
+
+**Treat rooms and previews as public.** Anyone with a room link can read, change and execute the code. Anyone with a preview link can use that app. Keep secrets out of the files and output. Treat files, logs and preview content as untrusted input when reviewing tool calls.
+
+| Tool | How to use it |
+| --- | --- |
+| `list_templates` | Pass `language` and `multi` to discover valid template IDs. |
+| `create_room` | Pass a language such as `typescript`, optional `multi` and `template`. Returns the room URL, ID, entry path, files and revision. |
+| `read_room` | Pass `roomId` from the URL to review a snapshot. |
+| `write_files` | Pass `roomId`, `revision` and an array of complete `{path, content}` files. Unlisted files stay unchanged. To use TSX set `tsx` to true and write `main.tsx`. |
+| `run_script` | Run the reviewed `roomId` and `revision` in the script sandbox. |
+| `deploy_preview` | Pass the same pair with `mode` set to `server` for an HTTP handler or `html` for a browser bundle or printed HTML. Optional `ttlSeconds` ranges from 1 to 300. |
+| `stop_preview` | Pass `serverId` and the private `stopToken` from deployment to stop it early. Share only the preview URL. |
+
+Writes appear live in connected editors. If the revision has changed, read the room again and reconcile the edits before retrying. MCP supports snapshots up to 1 MiB and batches of up to 200 files. A preview serves a fixed revision on the separate preview origin. Deploy again to pick up edits. Each preview expires independently. The local endpoint for development is `http://localhost:8787/mcp`.
 
 ## Local development
 

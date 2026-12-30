@@ -372,7 +372,14 @@ function Workspace({
       if (http) {
         const started = await launch(
           language,
-          esm?.code ?? (await pack(language, entry, modules, true)),
+          esm?.code ??
+            (await pack(
+              language,
+              entry,
+              modules,
+              true,
+              (await import("../shared/guest-http.txt?raw")).default,
+            )),
         );
         setServer(started);
         setResult({

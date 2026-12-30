@@ -1,3 +1,4 @@
+import { editRoom, type Write } from "./mcp-room.ts";
 import { usesTsx } from "../shared/esm-starters.ts";
 import { starter } from "./project-starters.ts";
 import { projects, isProject } from "../shared/projects.ts";
@@ -84,6 +85,28 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
 
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+    // Only the gateway can call this internal Durable Object route.
+    if (url.pathname === "/project") {
+      const language = this.language;
+      if (!language) return new Response("Room not found", { status: 404 });
+      const change =
+        request.method === "POST" ? await request.json<Write>() : null;
+      return this.state.blockConcurrencyWhile(async () => {
+        try {
+          return await editRoom(
+            language,
+            await this.getYDoc(),
+            change,
+            (update) => this.updateYDoc(update),
+          );
+        } catch (error) {
+          return new Response(
+            error instanceof Error ? error.message : "Invalid room update",
+            { status: 400 },
+          );
+        }
+      });
+    }
     const creating = request.method === "POST";
     const choice = url.searchParams.get("language");
     if (creating && !isLanguage(choice))
