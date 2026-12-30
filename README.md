@@ -116,7 +116,7 @@ PHP renders the main template on every request. Use `$request`, `$_GET` and `$st
 
 Each launch opens a fresh sandbox-workers code context. The gateway delivers HTTP requests to it as serialized interpreter turns. `PORT` is a virtual port (8080). There is no raw TCP listener. The adapters support basic fetch handlers, text and JSON bodies, status codes and a subset of headers and Node HTTP methods. Streams, WebSockets, external networking and complete Node or WinterTC compatibility are outside this implementation. The gateway strips the session prefix from the request path. Use relative URLs for resources. Guest handlers receive only Accept and Content-Type request headers. Cookie, Authorization and browser metadata are withheld. Guest responses can set Content-Language and selected UTF-8 text, JSON, JavaScript and CSS media types. Other types fall back to plain text. The gateway drops Set-Cookie and other guest headers.
 
-The preview runs untrusted code. Its sandbox blocks document cookies and origin storage. Script, style, image, fetch and form destinations are restricted to the current server path, with inline scripts, inline styles and data images allowed. Shared URLs are public. Anyone with a URL can call that server directly. Avoid entering secrets, following untrusted links or sending sensitive request bodies. A browser can still send a parent-domain cookie to the gateway on a direct visit. Keep authentication cookies host-only and avoid Domain=syumai.app.
+The preview runs untrusted code. Its sandbox blocks document cookies and origin storage. Script, style, image, fetch and form destinations are restricted to the current server path, with inline scripts, inline styles and data images allowed. Shared URLs are public. Anyone with a URL can call that server directly. Avoid entering secrets, following untrusted links or sending sensitive request bodies. All HTTP previews use the dedicated `runison-preview.syumai.workers.dev` Worker. The editor and preview are cross-site, so cookies scoped to `syumai.app` never accompany requests to this preview host. Preview sessions share a host and have separate random URL prefixes.
 
 The server expires after five minutes or can be stopped earlier. Starting another run in the same editor stops the previous server. Closing the tab leaves the URL available until expiry. An alarm removes the interpreter and session metadata. Each server accepts 100 requests including the preview. Production creation is limited to six starts per IP and 60 overall per minute. These limits reduce usage and do not guarantee a zero Cloudflare bill.
 
@@ -142,18 +142,19 @@ Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same ve
 
 ## Deployment
 
-Deploy all five runtimes with their SQLite Interpreter bindings before the gateway. The gateway also needs the HttpSession SQLite class and the separate runison-preview.syumai.app domain. Keep the preview origin separate from both editor domains. For a custom domain update both deploy/cloudflare.config.ts and src/hosting.ts.
+Deploy all five runtimes with their SQLite Interpreter bindings before the gateway. The gateway owns the SQLite `HttpSession` class. A separate Worker in `deploy/preview` binds to that class and serves only `/s/<id>/…` on workers.dev. Keep untrusted HTTP responses off the editor site. For a different Cloudflare account, update the workers.dev URL and allowed editor origins in `src/preview.ts` to match the deployment configurations.
 
 Use a Cloudflare account with Workers Paid and configure the gateway domains in deploy/cloudflare.config.ts for your account. The [private runtime Workers](sandbox/README.md) must exist before deploying the gateway.
 
 ```sh
 pnpm sandbox:dry-run
 pnpm build && pnpm --dir deploy exec cf deploy --dry-run
+pnpm cf:deploy:preview --dry-run
 pnpm sandbox:deploy
 pnpm cf:deploy
 ```
 
-Deploy the gateway with the cf CLI via `pnpm cf:deploy`. The root wrangler.toml is for local development. Both domains use Worker `jssync` and SQLite class `RunisonRoom` with y-durableobjects v2. Keep the empty `JSSyncDurableObject` namespace bound as `ROOM_IDS`. Its idFromName maps existing links to the same keys used for the SQLite import. Removing or renaming it breaks links. No room data is read from or written to the legacy namespace. Do not roll back to the KV-backed Worker after migration.
+On a new account, create the namespace first with `pnpm build && pnpm --dir deploy exec cf deploy` after the private runtimes are available. For subsequent releases, `pnpm cf:deploy` deploys the preview Worker first and then the gateway. The root wrangler.toml is for local development. Both domains use Worker `jssync` and SQLite class `RunisonRoom` with y-durableobjects v2. Keep the empty `JSSyncDurableObject` namespace bound as `ROOM_IDS`. Its idFromName maps existing links to the same keys used for the SQLite import. Removing or renaming it breaks links. No room data is read from or written to the legacy namespace. Do not roll back to the KV-backed Worker after migration.
 
 ## Source layout
 

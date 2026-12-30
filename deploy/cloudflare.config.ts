@@ -8,11 +8,7 @@ export default defineConfig({
     entrypoint: "../src/worker.ts",
     workersDev: false,
     previewUrls: false,
-    domains: [
-      "jssync.syumai.dev",
-      "runison.syumai.app",
-      "runison-preview.syumai.app",
-    ],
+    domains: ["jssync.syumai.dev", "runison.syumai.app"],
     env: {
       ENVIRONMENT: bindings.text("production"),
       JAVASCRIPT: bindings.worker({
