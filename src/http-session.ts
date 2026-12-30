@@ -1,3 +1,5 @@
+import { initialize, dispatch } from "./http-adapters.ts";
+import { languages, type Language } from "../shared/languages.ts";
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./room.ts";
 
@@ -7,10 +9,16 @@ import {
 } from "@sandbox-workers/core";
 
 const lifetime = 300_000;
-type Lease = { token: string; expiresAt: number; remaining: number };
+type Lease = {
+  language: Language;
+  token: string;
+  expiresAt: number;
+  remaining: number;
+};
 export class HttpSession extends DurableObject<Env> {
-  private get client() {
-    return new InterpreterClient(this.env.JAVASCRIPT, "JAVASCRIPT");
+  private client(language: Language) {
+    const name = languages[language].binding;
+    return new InterpreterClient(this.env[name], name);
   }
   private get key() {
     return this.ctx.id.toString();
@@ -42,8 +50,8 @@ export class HttpSession extends DurableObject<Env> {
     });
   }
 
-  private async execute(code: string) {
-    const binding = this.env.JAVASCRIPT as Fetcher & {
+  private async execute(language: Language, code: string) {
+    const binding = this.env[languages[language].binding] as Fetcher & {
       executeServer(
         key: string,
         code: string,
@@ -55,23 +63,24 @@ export class HttpSession extends DurableObject<Env> {
     if (error) throw new Error(error.name + ": " + error.message);
     return results[0]?.json;
   }
-  async start(code: string, ttlSeconds: number) {
+  async start(language: Language, code: string, ttlSeconds: number) {
     const session = {
+      language,
       token: crypto.randomUUID(),
       expiresAt: Date.now() + Math.min(lifetime, ttlSeconds * 1000),
       remaining: 100,
     };
     const storage = this.ctx.storage;
-    await storage.put("interpreter", true);
+    await storage.put("interpreter", language);
     await storage.setAlarm(session.expiresAt);
     try {
-      const res = await this.client.createContext(this.key, {
+      const res = await this.client(language).createContext(this.key, {
         id: "app",
         cwd: "/workspace",
       });
       const message = await res.text();
       if (!res.ok) throw new Error(message);
-      await this.execute(code);
+      await this.execute(language, initialize(language, code));
       await storage.put("lease", session);
       return session;
     } catch (error) {
@@ -80,8 +89,9 @@ export class HttpSession extends DurableObject<Env> {
     }
   }
   async alarm() {
-    if (await this.ctx.storage.get("interpreter")) {
-      const response = await this.client.destroy(this.key);
+    const language = await this.ctx.storage.get<Language>("interpreter");
+    if (language) {
+      const response = await this.client(language).destroy(this.key);
       await response.body?.cancel();
       if (!response.ok && response.status !== 404)
         throw new Error("Failed to destroy interpreter");
@@ -97,32 +107,39 @@ export class HttpSession extends DurableObject<Env> {
     return true;
   }
   async serve(input: string) {
-    const status = await this.ctx.storage.transaction(async (txn) => {
+    const outcome = await this.ctx.storage.transaction(async (txn) => {
       const session = await txn.get<Lease>("lease");
       if (!session || Date.now() >= session.expiresAt) return 410;
       if (session.remaining <= 0) return 429;
       await txn.put("lease", { ...session, remaining: session.remaining - 1 });
-      return 200;
+      return session.language;
     });
-    if (status !== 200)
+    if (typeof outcome === "number") {
+      const status = outcome;
       return new Response(
         status === 410 ? "Server expired" : "Request limit reached",
         { status },
       );
+    }
     try {
+      const language = outcome;
       const data = (await this.execute(
-        "await globalThis.__serve(" + input + ")",
+        language,
+        dispatch(language, input),
       )) as { status: number; body: string; headers: Record<string, string> };
+      if (!data || typeof data !== "object" || !("body" in data))
+        throw new Error("Expected a response with a body");
+      const status = data.status ?? 200;
       const headers = new Headers({
         "content-type": "text/plain;charset=UTF-8",
       });
-      for (const [name, value] of Object.entries(data.headers)) {
+      for (const [name, value] of Object.entries(data.headers ?? {})) {
         if (/^(content-type|content-language|x-[a-z0-9-]+)$/i.test(name))
           headers.set(name, value);
       }
       return new Response(
-        [204, 205, 304].includes(data.status) ? null : String(data.body),
-        { status: data.status, headers },
+        [204, 205, 304].includes(status) ? null : String(data.body),
+        { status, headers },
       );
     } catch (e) {
       return new Response(e instanceof Error ? e.message : "Server failed", {

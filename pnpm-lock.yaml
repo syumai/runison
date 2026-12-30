@@ -153,13 +153,7 @@ importers:
       '@sandbox-workers/perl':
         specifier: 0.2.2
         version: 0.2.2
-      '@sandbox-workers/php':
-        specifier: 0.2.2
-        version: 0.2.2
       '@sandbox-workers/python':
-        specifier: 0.2.2
-        version: 0.2.2
-      '@sandbox-workers/ruby':
         specifier: 0.2.2
         version: 0.2.2
     devDependencies:
@@ -823,16 +817,8 @@ packages:
     resolution: {integrity: sha512-DHdsKnCc18EECSFvtM98H+WWOdgUzhokKEMjK4rH8uuYQMeGyWwVYj9qGy3U7gc+xFaIaJFuL/kA5k2Q4SqXbA==}
     engines: {node: '>=22.12'}
 
-  '@sandbox-workers/php@0.2.2':
-    resolution: {integrity: sha512-wKX9vdOlOTHP7Ca8bBSAcv6K8ZboX00+8+N3CCkuoES5SJzDI6pCnN24oZNnulOLdOS5V+/E85EGknZUq0B5Jg==}
-    engines: {node: '>=22.12'}
-
   '@sandbox-workers/python@0.2.2':
     resolution: {integrity: sha512-BJ/f7YCppN4oqpYC4vLXwiC+ZlBxShDUfHZgNukwqBzC9jsRl93Crrz2nMxeM/XgdA3G5IqjUNS+2lXSdY3xaw==}
-    engines: {node: '>=22.12'}
-
-  '@sandbox-workers/ruby@0.2.2':
-    resolution: {integrity: sha512-d7/QeFl63GCQP9tnURYRBKzZo9ad7fB6niMDceDZBlxzCugw1UPKKNh0mZZc+HFx7y/wu8vR6Stz4WVsIbnEbQ==}
     engines: {node: '>=22.12'}
 
   '@sindresorhus/is@7.2.0':
@@ -1933,11 +1919,7 @@ snapshots:
 
   '@sandbox-workers/perl@0.2.2': {}
 
-  '@sandbox-workers/php@0.2.2': {}
-
   '@sandbox-workers/python@0.2.2': {}
-
-  '@sandbox-workers/ruby@0.2.2': {}
 
   '@sindresorhus/is@7.2.0': {}
 

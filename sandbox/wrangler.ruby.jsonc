@@ -15,5 +15,24 @@
       ],
       "fallthrough": true
     }
+  ],
+  "vars": {
+    "INTERPRETER_IDLE_TTL_MS": "300000"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "INTERPRETER",
+        "class_name": "Interpreter"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Interpreter"
+      ]
+    }
   ]
 }

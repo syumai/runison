@@ -86,7 +86,7 @@ ${server ? "register(cache[" + JSON.stringify(entry) + "].exports);" : ""}
         .map((p) => p.slice(0, p.lastIndexOf("/"))),
     );
     return [
-      "chdir('/tmp');",
+      server ? "$state = []; function __writeFiles() {" : "chdir('/tmp');",
       ...[...dirs].map(
         (d) =>
           "if(!is_dir(" +
@@ -96,7 +96,7 @@ ${server ? "register(cache[" + JSON.stringify(entry) + "].exports);" : ""}
           ",0777,true);",
       ),
       ...writes,
-      "require 'main.php'; null;",
+      server ? "} null;" : "require 'main.php'; null;",
     ].join("\n");
   }
   if (language === "python") {

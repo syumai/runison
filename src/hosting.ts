@@ -1,3 +1,4 @@
+import { isLanguage } from "../shared/languages.ts";
 import type { Hono } from "hono";
 import type { Env } from "./room.ts";
 import { limited } from "./http-session.ts";
@@ -14,10 +15,15 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
   app.post("/api/servers", async (c) => {
     if (c.req.header("content-type") !== "application/json" || !c.req.raw.body)
       return c.text("Expected JSON", 400);
+    let language: unknown;
     let code: string;
     let ttlSeconds: number;
     try {
-      ({ code, ttlSeconds = 300 } = JSON.parse(
+      ({
+        language = "javascript",
+        code,
+        ttlSeconds = 300,
+      } = JSON.parse(
         new TextDecoder().decode(await limited(c.req.raw.body, 96 * 1024)),
       ));
     } catch {
@@ -30,6 +36,7 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
       new TextEncoder().encode(code).length > 65536
     )
       return c.text("Invalid server program or program exceeds 64 KiB", 400);
+    if (!isLanguage(language)) return c.text("Unsupported language", 400);
     const ns = c.env.SERVERS;
     const local = c.env.ENVIRONMENT === "development";
     if (
@@ -43,7 +50,7 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
     const base = local ? "http://127.0.0.1:8787" : "https://" + domain;
     let session;
     try {
-      session = await ns.getByName(id).start(code, ttlSeconds);
+      session = await ns.getByName(id).start(language, code, ttlSeconds);
     } catch (e) {
       return c.text(e instanceof Error ? e.message : "Failed to start", 400);
     }
@@ -101,6 +108,8 @@ export function hosting(app: Hono<{ Bindings: Env }>) {
     }
     const input = JSON.stringify({
       url: url.href,
+      path: url.pathname,
+      query: url.search.slice(1),
       method,
       headers: Object.fromEntries(headers),
       body: new TextDecoder().decode(body ?? undefined),

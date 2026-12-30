@@ -1,3 +1,4 @@
+import type { Language } from "../shared/languages.ts";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -17,11 +18,14 @@ export type Server = {
   id: string;
   expiresAt: number;
 };
-export async function launch(code: string): Promise<Server> {
+export async function launch(
+  language: Language,
+  code: string,
+): Promise<Server> {
   const response = await fetch("/api/servers", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ language, code }),
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw new Error(await response.text());
@@ -37,9 +41,11 @@ export async function shutdown(server: Server) {
     throw new Error("Could not stop server. Try again.");
 }
 export function RunMode({
+  language,
   server,
   onChange,
 }: {
+  language: Language;
   server: boolean;
   onChange: (server: boolean) => void;
 }) {
@@ -87,8 +93,19 @@ export function RunMode({
             </button>
           ))}
           <p>
-            Export a fetch handler or listen on process.env.PORT. Anyone with
-            the URL can send requests for up to 5 minutes.
+            {
+              {
+                javascript:
+                  "Export a fetch handler or listen on process.env.PORT.",
+                typescript:
+                  "Export a fetch handler or listen on process.env.PORT.",
+                python: "Define fetch(request) returning a dict with a body.",
+                perl: "Define sub fetch returning a hashref with a body.",
+                ruby: "Define fetch(request) returning a hash with a body.",
+                php: "Render HTML with $request and persistent $state.",
+              }[language]
+            }{" "}
+            Anyone with the URL can send requests for up to 5 minutes.
           </p>
         </div>
       )}

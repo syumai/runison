@@ -49,7 +49,7 @@ Projects are packaged in the browser for one sandbox execution. The 64 KiB runti
 
 ## Short-lived HTTP servers
 
-In JavaScript or TypeScript, open the arrow beside **Run**, choose **HTTP server**, then **Serve**. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
+In any room, open the arrow beside **Run**, choose **HTTP server**, then **Serve**. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
 
 ```ts
 let visits = 0;
@@ -70,7 +70,40 @@ createServer((req, res) => {
 }).listen(process.env.PORT);
 ```
 
-Each launch opens a fresh sandbox-workers JavaScript code context. The gateway delivers HTTP requests to it as serialized interpreter turns. `PORT` is a virtual port (8080). There is no raw TCP listener. The adapters support basic fetch handlers, text and JSON bodies, status codes and a subset of headers and Node HTTP methods. Streams, WebSockets, external networking and complete Node or WinterTC compatibility are outside this implementation. The gateway strips the session prefix from the request path. Use relative URLs for resources. Cookies are not forwarded.
+Python, Ruby and Perl call `fetch(request)` once per request. The request contains `method`, `url`, `path`, `query`, `headers` and a text `body`. Return a mapping with a text `body` and optional `status` and `headers`.
+
+```python
+visits = 0
+def fetch(request):
+    global visits
+    visits += 1
+    return {"body": f"{request['path']} visit {visits}"}
+```
+
+```ruby
+@visits = 0
+def fetch(request)
+  @visits += 1
+  {body: "#{request['path']} visit #{@visits}"}
+end
+```
+
+```perl
+my $visits = 0;
+sub fetch {
+  my ($request) = @_;
+  return {body => $request->{path} . " visit " . ++$visits};
+}
+```
+
+PHP renders the main template on every request. Use `$request`, `$_GET` and `$state`. Set `$status` and `$headers` to customize the response. Declarations persist, so guard repeated function definitions.
+
+```php
+<?php $state['visits'] = ($state['visits'] ?? 0) + 1; ?>
+<h1>Visit <?= $state['visits'] ?></h1>
+```
+
+Each launch opens a fresh sandbox-workers code context. The gateway delivers HTTP requests to it as serialized interpreter turns. `PORT` is a virtual port (8080). There is no raw TCP listener. The adapters support basic fetch handlers, text and JSON bodies, status codes and a subset of headers and Node HTTP methods. Streams, WebSockets, external networking and complete Node or WinterTC compatibility are outside this implementation. The gateway strips the session prefix from the request path. Use relative URLs for resources. Cookies are not forwarded.
 
 The server expires after five minutes or can be stopped earlier. Starting another run in the same editor stops the previous server. Closing the tab leaves the URL available until expiry. An alarm removes the interpreter and session metadata. Each server accepts 100 requests including the preview. Production creation is limited to six starts per IP and 60 overall per minute. These limits reduce usage and do not guarantee a zero Cloudflare bill.
 
@@ -80,7 +113,7 @@ Run a program that prints HTML to see an interactive Preview in any language. St
 
 On wide screens, dock the preview to the right or below the editor. Drag the divider to resize it. Maximize the preview to use the entire workspace. Narrow screens default to a stacked layout. Preview state is local to each browser and resets on each run.
 
-Single-file PHP rooms run one script per execution using the experimental sandbox-workers PHP runtime. Use `echo` or a heredoc to emit HTML. Switch to multiple files for mixed HTML/PHP templates. Composer packages and persistent PHP state are unavailable.
+PHP supports mixed HTML and PHP templates in both single-file and multi-file rooms. Script mode starts fresh on every run. HTTP mode retains state between requests. Composer packages are unavailable.
 
 ## TypeScript rooms
 
@@ -96,7 +129,7 @@ Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same ve
 
 ## Deployment
 
-Deploy the JavaScript runtime with its SQLite Interpreter binding before the gateway. The gateway also needs the HttpSession SQLite class and the separate runison-preview.syumai.app domain. Keep the preview origin separate from both editor domains. For a custom domain update both deploy/cloudflare.config.ts and src/hosting.ts.
+Deploy all five runtimes with their SQLite Interpreter bindings before the gateway. The gateway also needs the HttpSession SQLite class and the separate runison-preview.syumai.app domain. Keep the preview origin separate from both editor domains. For a custom domain update both deploy/cloudflare.config.ts and src/hosting.ts.
 
 Use a Cloudflare account with Workers Paid and configure the gateway domains in deploy/cloudflare.config.ts for your account. The [private runtime Workers](sandbox/README.md) must exist before deploying the gateway.
 

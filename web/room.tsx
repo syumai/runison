@@ -272,12 +272,13 @@ function Workspace({
         : code;
       if (http) {
         const started = await launch(
+          language,
           await pack(language, entry, sources ?? { [entry]: code }, true),
         );
         setServer(started);
         setResult({
           code: source,
-          output: "Listening on PORT 8080\n" + started.url,
+          output: languages[language].name + " HTTP server\n" + started.url,
           failed: false,
         });
         setPanel("preview");
@@ -467,9 +468,7 @@ function Workspace({
               {running ? "Running…" : http ? "Serve" : "Run"}
               <kbd>⇧ ↵</kbd>
             </button>
-            {(language === "javascript" || ts) && (
-              <RunMode server={http} onChange={setHttp} />
-            )}
+            <RunMode language={language} server={http} onChange={setHttp} />
           </div>
         </div>
       </div>
