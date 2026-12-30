@@ -4,7 +4,6 @@ import { Moon, Sun, Plug } from "lucide-react";
 import { defaults, PersonalSettings } from "./preferences.tsx";
 import { Home } from "./home.tsx";
 import "@fontsource-variable/inter/index.css";
-import "@fontsource-variable/nunito/index.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
 import "./controls.css";
@@ -21,7 +20,7 @@ function App() {
       <header>
         <div className="nav">
           <a className="brand" href="/">
-            <img width="35" src="/mark.svg" alt="" />
+            <img width="35" height="35" src="/mark.svg" alt="" />
             Runison
           </a>
           {id && (

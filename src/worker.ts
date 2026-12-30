@@ -20,13 +20,22 @@ const app = new Hono<{ Bindings: Env }>();
 hosting(app);
 registerMcp(app);
 
+// Only the home page uses Nunito for its headline.
+function withoutHeadlineFont() {
+  return new HTMLRewriter().on('link[as="font"][href*="/nunito-"]', {
+    element(link) {
+      link.remove();
+    },
+  });
+}
+
 app.get("/agents/", (c) => c.redirect("/agents"));
 app.get("/agents", async (c) => {
   const page = await c.env.ASSETS.fetch(new URL("/", c.req.url));
   const title = "Runison MCP — Connect your coding agent";
   const description =
     "Connect Codex, Claude Code or another MCP client to Runison. Get setup prompts, sample projects and the Runison skill.";
-  return new HTMLRewriter()
+  return withoutHeadlineFont()
     .on("title", {
       element(el) {
         el.setInnerContent(title);
@@ -45,9 +54,10 @@ app.get("/agents", async (c) => {
     .transform(page);
 });
 
-app.get("/rooms/:id", (c) => {
+app.get("/rooms/:id", async (c) => {
   if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);
-  return c.env.ASSETS.fetch(new URL("/", c.req.url));
+  const page = await c.env.ASSETS.fetch(new URL("/", c.req.url));
+  return withoutHeadlineFont().transform(page);
 });
 
 app.post("/api/rooms", async (c) => {

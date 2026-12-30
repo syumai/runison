@@ -68,6 +68,14 @@ test("runtime errors are returned as structured output", async () => {
   assert.match((await res.json()).error.message, /example/);
 });
 
+test("Only the home page preloads the headline font", async () => {
+  for (const path of ["/", "/rooms/preview", "/agents"]) {
+    const html = await (await fetch(base + path)).text();
+    assert.match(html, /inter-latin-wght-normal/);
+    assert.equal(html.includes("nunito-latin-wght-normal"), path === "/");
+  }
+});
+
 test("home and room links expose a shared preview without JavaScript", async () => {
   for (const path of ["/", "/rooms/preview"]) {
     const html = await (await fetch(base + path)).text();

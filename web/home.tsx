@@ -84,7 +84,7 @@ export function Home() {
             Preview HTML or share a live HTTP server.
           </p>
         </div>
-        <img src="/keys.svg" alt="" />
+        <img src="/keys.svg" width="460" height="270" alt="" />
       </section>
       <section className="card">
         <div className="tabs">

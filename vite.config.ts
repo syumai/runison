@@ -1,10 +1,40 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { bindings } from "cf/config";
 import { runtimes, sandbox, preview } from "./workers.ts";
-import { defineConfig } from "vite";
+import { relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig, normalizePath } from "vite";
 
 export default defineConfig(({ command }) => ({
   plugins: [
+    {
+      name: "preload-ui-fonts",
+      transformIndexHtml: {
+        order: "pre",
+        handler() {
+          // Use the same resolved URLs as CSS, including pnpm symlinks in dev.
+          return ["inter", "nunito"].map((name) => {
+            const font = import.meta.resolve(
+              `@fontsource-variable/${name}/files/${name}-latin-wght-normal.woff2`,
+            );
+            return {
+              tag: "link",
+              attrs: {
+                rel: "preload",
+                as: "font",
+                type: "font/woff2",
+                crossorigin: true,
+                href:
+                  "/" +
+                  normalizePath(
+                    relative(import.meta.dirname, fileURLToPath(font)),
+                  ),
+              },
+            };
+          });
+        },
+      },
+    },
     cloudflare({
       types: { generate: false },
       config: (config) =>
