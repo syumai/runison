@@ -154,12 +154,15 @@ const page = (tea: string, coffee: string) => `<!doctype html>
 <title>Break time</title>
 <style>
   body { font-family: system-ui; text-align: center }
-  button { font: inherit; padding: .6rem 1rem; margin-bottom: 1rem }
+  button { font: inherit; padding: .7rem 1rem; margin-bottom: 1rem;
+           border: 0; border-radius: .5rem; color: white; cursor: pointer }
+  .tea { background: #147354 }
+  .coffee { background: #904829 }
 </style>
 <h2>Time for a break?</h2>
 <form method="post">
-  <button formaction="./tea">Tea &middot; ${tea}</button>
-  <button formaction="./coffee">Coffee &middot; ${coffee}</button>
+  <button class="tea" formaction="./tea">Tea &middot; ${tea}</button>
+  <button class="coffee" formaction="./coffee">Coffee &middot; ${coffee}</button>
 </form>
 <a href="./">Refresh votes</a>`;
 
