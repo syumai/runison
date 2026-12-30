@@ -1,3 +1,4 @@
+import { serverTemplates } from "./server-templates.ts";
 import {
   RunMode,
   ServerBar,
@@ -12,12 +13,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   CircleX,
   Play,
+  Globe,
   Search,
   Map as MapIcon,
   WrapText,
   Link2,
-  ChevronDown,
-  ChevronUp,
+  X,
   Users,
   Trash2,
   Copy,
@@ -158,6 +159,11 @@ function Workspace({
   const showingProblems =
     panel === "problems" || (panel === "auto" && problems.length > 0);
   const preview = panel === "preview";
+  const panelName = preview
+    ? "preview"
+    : showingProblems
+      ? "problems"
+      : "output";
   const expanded = panel === "output" || preview || showingProblems;
   const [wide, setWide] = useState(
     () => matchMedia("(min-width: 840px)").matches,
@@ -169,28 +175,58 @@ function Workspace({
     return () => query.removeEventListener("change", update);
   }, []);
   const [dockRight, setDockRight] = useState(
-    () => localStorage.runisonPreviewDock !== "bottom",
+    () =>
+      (localStorage.runisonPanelDock ?? localStorage.runisonPreviewDock) ===
+      "right",
   );
   const [maximized, maximize] = useState(false);
+  const maximizeLabel = (maximized ? "Restore " : "Maximize ") + panelName;
   const [width, setWidth] = useState(45);
-  const [previewHeight, setPreviewHeight] = useState(300);
-  const side = preview && wide && dockRight && !maximized;
+  const [height, setHeight] = useState(240);
+  const side = expanded && wide && dockRight && !maximized;
   function togglePanel(target: "output" | "problems" | "preview") {
-    maximize(false);
     const visible = target === "problems" ? showingProblems : panel === target;
-    if (visible) setPanel(problems.length ? "closed" : "auto");
-    else setPanel(target);
+    if (visible) {
+      maximize(false);
+      setPanel(problems.length ? "closed" : "auto");
+    } else setPanel(target);
   }
   useEffect(() => {
     if (!problems.length)
       setPanel((current) => (current === "closed" ? "auto" : current));
   }, [problems.length]);
   const [http, setHttp] = useState(false);
+  const templateDialog = useRef<HTMLDialogElement>(null);
+  const beforeTemplate = useRef("");
+  const [codeChanged, setCodeChanged] = useState(false);
+  function changeMode(serve: boolean) {
+    if (serve === http || !editor.current) return;
+    if (!serve) return setHttp(false);
+    beforeTemplate.current = editor.current.read();
+    setCodeChanged(false);
+    templateDialog.current?.showModal();
+  }
+  function chooseTemplate(replace: boolean) {
+    const session = editor.current;
+    if (!session || !synced) return;
+    if (replace) {
+      const latest = session.read();
+      if (latest !== beforeTemplate.current) {
+        beforeTemplate.current = latest;
+        setCodeChanged(true);
+        return;
+      }
+      select(main);
+      session.replaceEntry(serverTemplates[language]);
+      maximize(false);
+    }
+    templateDialog.current?.close();
+    setHttp(true);
+  }
   const [server, setServer] = useState<Server>();
   const [reload, refresh] = useState(0);
   function clearServer() {
     setServer(undefined);
-    maximize(false);
     setPanel("output");
     setResult(
       (prev) => prev && { ...prev, output: "Server stopped", failed: false },
@@ -215,7 +251,7 @@ function Workspace({
   const canRun = synced && !running && (!ts || compiler === "ready");
   const [result, setResult] = useState<Snapshot>();
   const [feedback, setFeedback] = useState("");
-  const [height, setHeight] = useState(170);
+
   const timer = useRef<number>(0);
   useEffect(() => {
     const session = connect(
@@ -293,9 +329,7 @@ function Workspace({
       const showPreview =
         snapshot.html && !(result?.html && panel === "output");
       setPanel(showPreview ? "preview" : "output");
-      if (!showPreview) maximize(false);
     } catch (e) {
-      maximize(false);
       setPanel("output");
       setResult({
         code,
@@ -371,11 +405,7 @@ function Workspace({
       );
       return;
     }
-    if (preview)
-      return setPreviewHeight(
-        Math.max(100, Math.min(window.innerHeight * 0.65, value)),
-      );
-    setHeight(Math.max(90, Math.min(window.innerHeight * 0.55, value)));
+    setHeight(Math.max(100, Math.min(window.innerHeight * 0.65, value)));
   };
   return (
     <main className="workspace" data-language={language}>
@@ -451,7 +481,7 @@ function Workspace({
               </>
             )}
           </button>
-          <div className="run-buttons">
+          <div className="run-buttons" role="group" aria-label="Execution">
             <button
               title={
                 http
@@ -464,14 +494,72 @@ function Workspace({
               onClick={run}
               disabled={!canRun}
             >
-              <Play fill="currentColor" />
+              {http ? <Globe /> : <Play fill="currentColor" />}
               {running ? "Running…" : http ? "Serve" : "Run"}
               <kbd>⇧ ↵</kbd>
             </button>
-            <RunMode language={language} server={http} onChange={setHttp} />
+            <RunMode
+              language={language}
+              server={http}
+              disabled={!synced || running}
+              onChange={changeMode}
+            />
           </div>
         </div>
       </div>
+      <dialog
+        ref={templateDialog}
+        aria-labelledby="template-title"
+        className="template-dialog"
+      >
+        <form method="dialog">
+          <h2 id="template-title">
+            Use a server template?
+            <button aria-label="Cancel" type="submit">
+              <X />
+            </button>
+          </h2>
+          <p>
+            Start with a shared counter. Anyone with the server URL can add to
+            the same total until the server stops.
+          </p>
+          <div className="template-notice" role="status">
+            {codeChanged && (
+              <strong>
+                The code changed while this dialog was open. Confirm again to
+                replace it.{" "}
+              </strong>
+            )}
+            Using the template replaces{" "}
+            {files.length ? (
+              <>
+                the contents of <code>{files[0].path}</code>
+              </>
+            ) : (
+              "the current code"
+            )}{" "}
+            for everyone in this room.
+            {files.length > 0 && " Other files stay unchanged."}
+          </div>
+          <div className="template-actions">
+            <button
+              type="button"
+              disabled={!synced}
+              onClick={() => chooseTemplate(false)}
+            >
+              Keep my code
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={!synced}
+              onClick={() => chooseTemplate(true)}
+            >
+              Use template
+            </button>
+          </div>
+        </form>
+      </dialog>
       {server && (
         <ServerBar
           key={server.id}
@@ -485,7 +573,7 @@ function Workspace({
       )}
       <section
         className="panel"
-        data-layout={side ? "right" : preview && maximized ? "full" : "bottom"}
+        data-layout={side ? "right" : expanded && maximized ? "full" : "bottom"}
       >
         <div className="code-area">
           {active && editor.current && (
@@ -503,13 +591,7 @@ function Workspace({
             className="grip"
             role="separator"
             aria-orientation={side ? "vertical" : "horizontal"}
-            aria-label={
-              preview
-                ? "Resize preview"
-                : showingProblems
-                  ? "Resize problems"
-                  : "Resize output"
-            }
+            aria-label={"Resize " + panelName}
             tabIndex={0}
             onKeyDown={(e) => {
               const pane = e.currentTarget.nextElementSibling!;
@@ -539,17 +621,7 @@ function Workspace({
           className="output"
           style={{
             width: side ? width + "%" : undefined,
-            height: preview
-              ? side || maximized
-                ? "100%"
-                : previewHeight
-              : !expanded
-                ? 38
-                : panel === "auto"
-                  ? "auto"
-                  : height,
-            maxHeight:
-              panel === "auto" && expanded ? "min(170px, 45%)" : undefined,
+            height: !expanded ? 38 : side || maximized ? "100%" : height,
           }}
         >
           <div className="outputbar">
@@ -559,7 +631,6 @@ function Workspace({
               aria-controls="output"
               onClick={() => togglePanel("output")}
             >
-              {panel === "output" ? <ChevronDown /> : <ChevronUp />}
               <Terminal />
               Output
             </button>
@@ -580,7 +651,7 @@ function Workspace({
                 aria-expanded={showingProblems}
                 onClick={() => togglePanel("problems")}
               >
-                {showingProblems ? <ChevronDown /> : <ChevronUp />}
+                <CircleX />
                 Problems{" "}
                 <span
                   className="problem-count"
@@ -591,33 +662,6 @@ function Workspace({
               </button>
             )}
             <span role="status">{running ? "Running…" : ""}</span>
-            {preview && (
-              <div className="preview-tools">
-                {wide && !maximized && (
-                  <button
-                    title={side ? "Dock below" : "Dock right"}
-                    aria-label={side ? "Dock below" : "Dock right"}
-                    onClick={() => {
-                      localStorage.runisonPreviewDock = side
-                        ? "bottom"
-                        : "right";
-                      setDockRight(!side);
-                    }}
-                  >
-                    {side ? <Rows2 /> : <Columns2 />}
-                  </button>
-                )}
-                <button
-                  title={maximized ? "Restore preview" : "Maximize preview"}
-                  aria-label={
-                    maximized ? "Restore preview" : "Maximize preview"
-                  }
-                  onClick={() => maximize(!maximized)}
-                >
-                  {maximized ? <Minimize2 /> : <Maximize2 />}
-                </button>
-              </div>
-            )}
             {!showingProblems && !preview && (
               <>
                 <button
@@ -646,6 +690,32 @@ function Workspace({
                 </button>
               </>
             )}
+            {expanded && (
+              <div className="panel-tools">
+                {wide && !maximized && (
+                  <button
+                    title={side ? "Dock below" : "Dock right"}
+                    aria-label={side ? "Dock below" : "Dock right"}
+                    onClick={() => {
+                      localStorage.runisonPanelDock = side ? "bottom" : "right";
+                      setDockRight(!side);
+                    }}
+                  >
+                    {side ? <Rows2 /> : <Columns2 />}
+                  </button>
+                )}
+                <button
+                  title={maximizeLabel}
+                  aria-label={maximizeLabel}
+                  onClick={() => {
+                    if (panel === "auto") setPanel("problems");
+                    maximize(!maximized);
+                  }}
+                >
+                  {maximized ? <Minimize2 /> : <Maximize2 />}
+                </button>
+              </div>
+            )}
           </div>
           {ts && (
             <div
@@ -661,7 +731,10 @@ function Workspace({
                   <button
                     key={index}
                     className="problem"
-                    onClick={problem.select}
+                    onClick={() => {
+                      maximize(false);
+                      problem.select();
+                    }}
                   >
                     <CircleX aria-hidden="true" />
                     <span className="problem-code">

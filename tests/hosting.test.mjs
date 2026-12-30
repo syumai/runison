@@ -48,6 +48,7 @@ test("HTTP mode shares one stateful context, supports Node listen and replaces o
   await p.getByText("Connected").waitFor();
   await btn("Run mode").click();
   await btn("HTTP server").click();
+  await btn("Keep my code").click();
   await btn("New file").click();
   await p.getByLabel("File path").fill("lib/value.ts");
   await btn("Create file").click();

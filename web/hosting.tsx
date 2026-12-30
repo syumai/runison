@@ -43,21 +43,27 @@ export async function shutdown(server: Server) {
 export function RunMode({
   language,
   server,
+  disabled,
   onChange,
 }: {
   language: Language;
+  disabled: boolean;
   server: boolean;
   onChange: (server: boolean) => void;
 }) {
   const popover = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
       if (!popover.current?.contains(e.target as Node)) setOpen(false);
     };
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
@@ -69,6 +75,8 @@ export function RunMode({
   return (
     <div className="run-mode" ref={popover}>
       <button
+        ref={trigger}
+        disabled={disabled}
         title="Run mode"
         aria-label="Run mode"
         aria-expanded={open}
@@ -76,13 +84,14 @@ export function RunMode({
       >
         <ChevronDown />
       </button>
-      {open && (
+      {open && !disabled && (
         <div className="run-options">
           {[false, true].map((http) => (
             <button
               key={String(http)}
               aria-pressed={server === http}
               onClick={() => {
+                trigger.current?.focus();
                 onChange(http);
                 setOpen(false);
               }}

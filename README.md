@@ -49,7 +49,7 @@ Projects are packaged in the browser for one sandbox execution. The 64 KiB runti
 
 ## Short-lived HTTP servers
 
-In any room, open the arrow beside **Run**, choose **HTTP server**, then **Serve**. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
+In any room, open the arrow beside **Run**, choose **HTTP server**, then choose **Keep my code** or **Use template**. The template replaces the shared entry file and leaves other files intact. Press **Serve** to start. With the template, click **+1** to increment the shared counter and **Refresh total** to see other visitors’ changes. A new server starts at zero. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
 
 ```ts
 let visits = 0;
@@ -111,7 +111,7 @@ The server expires after five minutes or can be stopped earlier. Starting anothe
 
 Run a program that prints HTML to see an interactive Preview in any language. Start the output with a tag or a doctype. Use Output to inspect the source. Errors and plain text open in Output. The preview runs inline JavaScript automatically, so review shared code before running it. It uses a sandboxed iframe without same-origin access, with a content policy that blocks external scripts, styles, images and fetch requests. Use inline styles and scripts or data URLs for images.
 
-On wide screens, dock the preview to the right or below the editor. Drag the divider to resize it. Maximize the preview to use the entire workspace. Narrow screens default to a stacked layout. Preview state is local to each browser and resets on each run.
+Output, Preview and Problems share one panel. On wide screens, dock it to the right or below the editor. Drag the divider to resize it. Switching tabs preserves the panel size, position and maximized state. Narrow screens default to a stacked layout. Preview state is local to each browser and resets on each run.
 
 PHP supports mixed HTML and PHP templates in both single-file and multi-file rooms. Script mode starts fresh on every run. HTTP mode retains state between requests. Composer packages are unavailable.
 

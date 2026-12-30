@@ -151,8 +151,7 @@
   height: 15px;
 }
 .actions .primary {
-  padding: 0 12px;
-  border-radius: 6px;
+  padding: 0 10px;
 }
 .actions .primary svg.lucide {
   width: 13px;
@@ -271,7 +270,8 @@
   width: 30px;
 }
 .output {
-  max-height: max(38px, 55%);
+  max-height: max(38px, 65%);
+  container-type: inline-size;
   flex: none;
 }
 .outputbar {
@@ -314,7 +314,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;
-  padding: 6px 24px 14px;
+  border-top: 1px solid var(--line);
+  padding: 10px 20px 14px;
   line-height: 1.5;
 }
 .empty {
@@ -689,17 +690,14 @@
 .panel[data-layout="full"] .editor {
   display: none;
 }
-.panel[data-layout="bottom"] .output:has(#preview:not([hidden])) {
-  max-height: 65%;
-}
 .panel:not([data-layout="bottom"]) .output {
   max-height: none;
 }
-.preview-tools {
+.panel-tools {
   display: flex;
   gap: 2px;
 }
-.preview-tools button:hover {
+.panel-tools button:hover {
   background: var(--hover);
   border-radius: 4px;
 }
@@ -712,26 +710,33 @@
   background: white;
   color-scheme: light;
 }
-.output:has(.preview-toggle) {
-  container-type: inline-size;
-}
-@container (max-width: 520px) {
-  .outputbar:has(.preview-toggle) {
+@container (max-width: 590px) {
+  .outputbar {
     gap: 2px;
     padding: 0 6px;
   }
-  .outputbar:has(.preview-toggle) button {
+  .outputbar button {
     padding: 4px;
     gap: 4px;
   }
-  .outputbar:has(.preview-toggle) .copy-run,
-  .outputbar:has(.preview-toggle) [role="status"] {
+  .outputbar .copy-run,
+  .outputbar [role="status"] {
     font-size: 0;
     gap: 0;
   }
 }
-@container (max-width: 385px) {
+@container (max-width: 448px) {
   .outputbar .toggle svg {
     display: none;
+  }
+}
+@container (max-width: 355px) {
+  .outputbar,
+  .outputbar button {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  .outputbar .toggle {
+    font-size: 10px;
   }
 }

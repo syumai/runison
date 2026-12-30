@@ -347,6 +347,17 @@ export function connect(
       });
     },
     compile: compiler?.compile,
+    replaceEntry(code: string) {
+      this.open(files.entry);
+      const undo = history();
+      undo.stopCapturing();
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: code },
+        selection: { anchor: 0 },
+        scrollIntoView: true,
+      });
+      undo.stopCapturing();
+    },
     read: () => doc.getText(main).toString(),
     destroy() {
       disposed = true;

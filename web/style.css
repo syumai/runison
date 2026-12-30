@@ -212,7 +212,10 @@ legend,
   gap: 10px;
   margin: 15px 0 10px;
 }
-.multi-choice { margin-bottom: 14px; font-size: 13px; }
+.multi-choice {
+  margin-bottom: 14px;
+  font-size: 13px;
+}
 .choices label {
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
@@ -248,13 +251,16 @@ legend,
 .dark .perl {
   background: white;
 }
-.primary {
+.primary,
+.run-buttons {
   background: linear-gradient(#4865ff, #3453f8);
   color: white;
   border-radius: 10px;
   box-shadow:
     inset 0 0 0 1px #2645ea,
     0 2px 4px #2941d523;
+}
+.primary {
   font-weight: 600;
   padding: 0 19px;
   height: 42px;

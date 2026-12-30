@@ -32,6 +32,7 @@ test("PHP renders an interactive page and preserves it across layouts and raw ou
   await preview.getByText("Hello, Runison!").waitFor();
   await preview.getByText("Clicks: 0").click();
   await preview.getByText("Clicks: 1").waitFor();
+  await button("Dock right").click();
   const bounds = await frame.boundingBox();
   assert.ok(bounds.x > 400);
   await page
