@@ -135,6 +135,15 @@ export function Home() {
                 ))}
               </div>
               <div className="starter-row">
+                <label className="check-row multi-choice">
+                  <input
+                    type="checkbox"
+                    name="multi"
+                    checked={multi}
+                    onChange={(e) => setMulti(e.target.checked)}
+                  />
+                  Multiple files
+                </label>
                 <div className="starter-choice">
                   <span>Template</span>
                   {multi ? (
@@ -152,15 +161,6 @@ export function Home() {
                     />
                   )}
                 </div>
-                <label className="check-row multi-choice">
-                  <input
-                    type="checkbox"
-                    name="multi"
-                    checked={multi}
-                    onChange={(e) => setMulti(e.target.checked)}
-                  />
-                  Multiple files
-                </label>
               </div>
               <p className="starter-hint" aria-live="polite">
                 {multi

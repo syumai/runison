@@ -307,15 +307,15 @@ dialog .primary {
 }
 .starter-row {
   margin-top: 20px;
-  justify-content: space-between;
+  gap: 24px;
 }
 .starter-choice {
   flex: 1;
   font-weight: 580;
 }
 .starter-row .multi-choice {
-  margin: 0 0 0 auto;
   align-self: center;
+  margin: 0;
 }
 .starter-choice .template-select {
   flex: 1;
@@ -373,10 +373,6 @@ dialog .primary {
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 12px;
-  }
-  .starter-row .multi-choice {
-    order: -1;
-    margin: 0;
   }
   .starter-choice {
     flex-basis: 100%;
