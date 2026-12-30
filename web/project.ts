@@ -85,6 +85,22 @@ export function project(
       names.set(id, path);
       return id;
     },
+    write(source: SourceFile, path: string, force: boolean) {
+      if (!path || path === source.path) return source.path;
+      if (!settings.get("multi"))
+        throw new Error("Enable multiple files in Room settings.");
+      const target = files().find((file) => file.path === path);
+      if (target && !force)
+        throw new Error("File exists. Use :w! to overwrite.");
+      const content = doc.getText(source.id).toString();
+      doc.transact(() => {
+        const text = doc.getText(target?.id ?? this.save(path));
+        if (text.toString() === content) return;
+        text.delete(0, text.length);
+        text.insert(0, content);
+      });
+      return path;
+    },
     remove(id: string) {
       if (!names.has(id)) return;
       doc.transact(() => {

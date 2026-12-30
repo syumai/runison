@@ -1,3 +1,4 @@
+import type { TabControl } from "./files.tsx";
 import { project, main, type SourceFile } from "./project.ts";
 import { html } from "@codemirror/lang-html";
 import { css } from "@codemirror/lang-css";
@@ -80,6 +81,7 @@ export function connect(
   onCompiler: (state: CompilerState) => void,
   onProblems: (problems: Problem[]) => void,
   onFiles: (files: SourceFile[]) => void,
+  tab: TabControl,
 ) {
   const doc = new Doc();
   const files = project(doc, language, onFiles);
@@ -111,18 +113,54 @@ export function connect(
     doc,
     { connect: false, disableBc: true },
   );
+  let pendingSave: { id: string; finish(error?: string): void } | undefined;
+  async function write(path: string, force: boolean) {
+    const socket = provider.ws;
+    if (initial || !provider.synced || socket?.readyState !== WebSocket.OPEN)
+      throw new Error("Wait for the room to reconnect.");
+    if (pendingSave) throw new Error("Save in progress.");
+    const saved = files.write(active, path, force);
+    const id = crypto.randomUUID();
+    await new Promise<void>((resolve, reject) => {
+      function finish(error?: string) {
+        window.clearTimeout(timer);
+        pendingSave = undefined;
+        if (error) reject(new Error(error));
+        else resolve();
+      }
+      const timer = window.setTimeout(
+        () => finish("Save not confirmed."),
+        6000,
+      );
+      pendingSave = { id, finish };
+      try {
+        socket.send("save:" + id);
+      } catch {
+        finish("Save not confirmed.");
+      }
+    });
+    return saved;
+  }
   const awareness = provider.awareness;
   // The server owns presence until socket close. Its runtime answers text
   // pings without waking the room. Keep these out of the binary Yjs decoder.
   clearInterval(awareness._checkInterval);
   provider.on("status", ({ status }: { status: string }) => {
+    if (status === "disconnected")
+      pendingSave?.finish("Disconnected. Save not confirmed.");
     if (status !== "connecting") return;
     const socket = provider.ws;
     if (!socket) return;
     const receive = socket.onmessage;
     socket.onmessage = (event) => {
       if (event.data === "pong") provider.wsLastMessageReceived = Date.now();
-      else receive?.call(socket, event);
+      else if (
+        typeof event.data === "string" &&
+        event.data.startsWith("saved:")
+      ) {
+        if (pendingSave && event.data === "saved:" + pendingSave.id)
+          pendingSave.finish();
+      } else receive?.call(socket, event);
     };
   });
   const keepAlive = window.setInterval(() => {
@@ -318,7 +356,9 @@ export function connect(
       void import("./vim.ts").then(({ vimBindings }) => {
         if (!disposed && vimMode)
           view.dispatch({
-            effects: bindings.reconfigure(vimBindings(history(), onMode)),
+            effects: bindings.reconfigure(
+              vimBindings(history(), onMode, tab, write),
+            ),
           });
       });
     },
@@ -365,6 +405,7 @@ export function connect(
       compiler?.close();
       view.destroy();
       clearInterval(keepAlive);
+      pendingSave?.finish("Save not confirmed.");
       provider.destroy();
       doc.destroy();
     },

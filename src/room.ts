@@ -32,6 +32,22 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
     this.language = await this.state.storage.get<Language>("language");
   }
 
+  override async webSocketMessage(
+    ws: WebSocket,
+    message: string | ArrayBuffer,
+  ) {
+    if (
+      typeof message !== "string" ||
+      !/^save:[0-9a-f-]{36}$/.test(message) ||
+      !this.sessions.has(ws)
+    )
+      return super.webSocketMessage(ws, message);
+    // The marker follows the edits on the same socket. An empty Yjs update
+    // flushes pending writes through the public API without changing the doc.
+    await this.updateYDoc(Y.encodeStateAsUpdate(new Y.Doc()));
+    ws.send("saved:" + message.slice(5));
+  }
+
   protected async initialize(
     language: Language,
     multi: boolean,

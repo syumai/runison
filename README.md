@@ -39,6 +39,8 @@ pnpm test
 - **New room** assigns a random ID and stores the selected language in the room's Durable Object. **Join room** accepts a link or an ID up to 20 characters. As in jssync, a previously unused custom ID opens a JavaScript room.
 - CodeMirror 6 synchronizes edits and cursors through Yjs over WebSockets. Open the profile button in the header to set your display name, tab width and Vim mode for all rooms in this browser. Collaborators see your name beside your cursor for about five seconds after each movement.
 - In Vim normal mode, use `u` to undo and Ctrl+R to redo your own edits. Vim and regular editing share the same local history.
+- In multiple-file rooms, use `gt` and `gT` to cycle through open tabs. `3gt` selects the third tab and `2gT` moves back two tabs. Use `:e lib/example.js` to open an existing file and `:q` to close a local tab without deleting the shared file.
+- Edits sync automatically. `:w` confirms the room has saved your edits. In multiple-file rooms, `:w lib/example.js` saves a shared copy and keeps the original tab active. Use `:w! lib/example.js` to overwrite an existing file. `:wq` closes the tab after confirmation.
 - Use Ctrl/Cmd+F for find and replace, Alt+Z for word wrap, or click the line number in the status bar to jump to a line. The minimap is hidden by default. Use the map button to show it on screens at least 900px wide. Wrap and minimap preferences are stored locally.
 - Shift+Enter or Ctrl/Cmd+Enter runs code. Ctrl/Cmd+Shift+C copies the last code and output together. Output opens automatically on each run. Click Output to collapse it or drag the divider to resize it.
 

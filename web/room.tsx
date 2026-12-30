@@ -7,7 +7,7 @@ import {
   shutdown,
   type Server,
 } from "./hosting.tsx";
-import { FileBar, RoomSettings } from "./files.tsx";
+import { FileBar, RoomSettings, type TabControl } from "./files.tsx";
 import { main, type SourceFile } from "./project.ts";
 import { pack } from "./pack.ts";
 import { useEffect, useRef, useState } from "react";
@@ -137,6 +137,7 @@ function Workspace({
 }) {
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<ReturnType<typeof connect> | null>(null);
+  const tabControl = useRef<TabControl>(null);
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [current, select] = useState(main);
   const active = files.find((f) => f.id === current) ?? files[0];
@@ -292,6 +293,10 @@ function Workspace({
       setCompiler,
       setProblems,
       setFiles,
+      (command) =>
+        tabControl.current
+          ? tabControl.current(command)
+          : "Enable multiple files in Room settings",
     );
     editor.current = session;
     return () => {
@@ -620,6 +625,7 @@ function Workspace({
         <div className="code-area">
           {active && editor.current && (
             <FileBar
+              ref={tabControl}
               files={files}
               project={editor.current.files}
               active={active}

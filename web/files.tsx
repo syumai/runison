@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -89,13 +95,20 @@ export function RoomSettings({
   );
 }
 
+export type TabCommand =
+  | { type: "move"; delta: number }
+  | { type: "jump"; index: number }
+  | { type: "close" }
+  | { type: "open"; path: string };
+export type TabControl = (command: TabCommand) => string | undefined;
 type Props = {
+  ref: Ref<TabControl>;
   files: SourceFile[];
   project: Project;
   active: SourceFile;
   select: (id: string) => void;
 };
-export function FileBar({ files, project, active, select }: Props) {
+export function FileBar({ files, project, active, select, ref }: Props) {
   const [tree, showTree] = useState(
     () => !matchMedia("(max-width: 700px)").matches,
   );
@@ -146,6 +159,30 @@ export function FileBar({ files, project, active, select }: Props) {
     if (active.id === id) open(next.at(-1) ?? main);
     setTabs(next.length ? next : [main]);
   }
+  useImperativeHandle(ref, () => (command: TabCommand) => {
+    switch (command.type) {
+      case "close":
+        if (tabs.length === 1 && active.id === main) return "Only one tab open";
+        close(active.id);
+        break;
+      case "move": {
+        const index = tabs.indexOf(active.id) + (command.delta % tabs.length);
+        open(tabs[(index + tabs.length) % tabs.length]);
+        break;
+      }
+      case "jump": {
+        const id = tabs.at(command.index);
+        if (!id) return "No such tab";
+        open(id);
+        break;
+      }
+      case "open": {
+        const file = files.find((f) => f.path === command.path);
+        if (!file) return "File not found";
+        open(file.id);
+      }
+    }
+  });
   function branch(prefix: string, level = 0): React.ReactNode {
     const children = files.filter((f) => f.path.startsWith(prefix));
     const dirs = [
