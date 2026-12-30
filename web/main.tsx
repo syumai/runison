@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, Plug } from "lucide-react";
 import { defaults, PersonalSettings } from "./preferences.tsx";
 import { Home } from "./home.tsx";
 import "@fontsource-variable/inter/index.css";
@@ -10,6 +10,8 @@ import "./style.css";
 import "./controls.css";
 
 const Room = lazy(() => import("./room.tsx"));
+const Guide = lazy(() => import("./agents.tsx"));
+const guide = /^\/agents\/?$/.test(location.pathname);
 const id = location.pathname.split("/")[2];
 function App() {
   const [prefs, setPrefs] = useState(defaults);
@@ -29,6 +31,16 @@ function App() {
             </div>
           )}
           <div className="tools">
+            {!id && (
+              <a
+                href="/agents"
+                className="mcp-link"
+                aria-current={guide ? "page" : undefined}
+              >
+                <Plug />
+                MCP
+              </a>
+            )}
             <a
               href="https://github.com/syumai/runison"
               target="_blank"
@@ -58,6 +70,10 @@ function App() {
       {id ? (
         <Suspense fallback={<main>Opening room…</main>}>
           <Room id={decodeURIComponent(id)} dark={dark} prefs={prefs} />
+        </Suspense>
+      ) : guide ? (
+        <Suspense fallback={<main>Opening guide…</main>}>
+          <Guide />
         </Suspense>
       ) : (
         <Home />

@@ -1,0 +1,218 @@
+.agent-guide {
+  padding-bottom: 64px;
+  max-width: 888px;
+  line-height: 1.6;
+}
+.guide-intro {
+  padding: 50px 0 28px;
+}
+.guide-heading,
+.guide-snippet,
+.guide-grid article {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.guide-heading {
+  align-items: center;
+}
+.guide-heading h1 {
+  font-size: clamp(28px, 6vw, 52px);
+  letter-spacing: -0.055em;
+}
+.guide-heading h1 span,
+.guide-links a,
+.agent-guide h2 svg,
+.guide-grid h3 svg {
+  color: var(--primary);
+}
+.guide-language,
+.guide-copy {
+  color: var(--muted);
+  font-size: 13px;
+  gap: 6px;
+  white-space: nowrap;
+  min-height: 32px;
+}
+.agent-guide svg.lucide {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.agent-guide p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.guide-intro p {
+  font-size: 16px;
+  margin-top: 14px;
+}
+.guide-panel,
+.guide-grid article {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 14px #1a234206;
+}
+.agent-guide h2,
+.agent-guide h3,
+.guide-warning,
+.guide-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.agent-guide h2 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  margin-bottom: 14px;
+}
+.agent-guide h2 svg.lucide {
+  width: 21px;
+  height: 21px;
+}
+.guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.guide-tabs button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.guide-tabs button[aria-pressed="true"],
+.guide-tabs button:hover {
+  color: var(--primary);
+  background: var(--soft);
+}
+.guide-snippet {
+  padding: 14px 16px;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.guide-snippet p,
+.guide-grid article p {
+  color: var(--ink);
+}
+.guide-snippet code {
+  font:
+    13px/1.7 "JetBrains Mono",
+    monospace;
+  overflow-wrap: anywhere;
+}
+.guide-copy {
+  align-self: flex-start;
+  padding: 0 9px;
+  color: var(--primary);
+  background: var(--surface);
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+.guide-copy:hover,
+.guide-language:hover {
+  background: var(--soft);
+}
+.agent-guide .guide-note {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.guide-examples {
+  margin: 34px 0;
+}
+.guide-warning {
+  font-size: 13px;
+  align-items: flex-start;
+}
+.guide-warning svg {
+  margin-top: 3px;
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 17px;
+}
+.guide-grid article {
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+}
+.guide-grid h3 {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.guide-grid article p {
+  flex: 1;
+  color: var(--muted);
+}
+.guide-grid .guide-copy {
+  align-self: flex-end;
+  border-color: transparent;
+}
+#skill .guide-snippet,
+.guide-links {
+  margin-top: 16px;
+}
+.guide-links {
+  gap: 24px;
+  font-size: 13px;
+}
+@media (max-width: 650px) {
+  .guide-intro {
+    padding: 34px 0 20px;
+  }
+  .guide-intro p {
+    font-size: 14px;
+  }
+  .guide-panel,
+  .guide-grid article {
+    padding: 16px;
+  }
+  .guide-snippet {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .guide-copy {
+    align-self: flex-end;
+  }
+  .guide-tabs {
+    gap: 3px;
+  }
+  .guide-tabs button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+  .agent-guide h2 {
+    font-size: 18px;
+  }
+  .guide-heading {
+    gap: 6px;
+  }
+  .guide-language {
+    font-size: 12px;
+  }
+}
+.guide-note a {
+  color: var(--primary);
+  gap: 4px;
+  vertical-align: middle;
+}
+@media (max-width: 370px) {
+  .guide-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

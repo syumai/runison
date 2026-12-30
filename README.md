@@ -55,6 +55,8 @@ The Ruby and Python adapters provide read-only access to additional room files i
 
 ## Remote MCP for coding agents
 
+[Open the setup guide](https://runison.syumai.app/agents) for connection prompts, CLI commands and examples in English and Japanese. The optional [Runison skill](skills/runison/SKILL.md) guides agents through live edits and temporary previews. Install it with `npx skills add syumai/runison --skill runison`.
+
 Connect an MCP client using Streamable HTTP at `https://runison.syumai.app/mcp`. No local server or API key is needed. For Codex, run
 
 ```sh

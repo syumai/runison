@@ -425,3 +425,14 @@ legend,
     height: 14px;
   }
 }
+.mcp-link[aria-current] {
+  color: var(--primary);
+}
+@media (max-width: 460px) {
+  .mcp-link svg.lucide {
+    display: none;
+  }
+  .app:not(.ide) .tools {
+    gap: 9px;
+  }
+}

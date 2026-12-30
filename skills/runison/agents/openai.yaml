@@ -1,0 +1,11 @@
+interface:
+  display_name: "Runison"
+  short_description: "Create, edit and preview collaborative Runison rooms"
+  default_prompt: "Use $runison to create a TypeScript Hono room and share a two-minute preview."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "runison"
+      description: "Runison collaborative rooms and temporary previews"
+      transport: "streamable_http"
+      url: "https://runison.syumai.app/mcp"

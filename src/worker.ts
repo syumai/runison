@@ -20,6 +20,31 @@ const app = new Hono<{ Bindings: Env }>();
 hosting(app);
 registerMcp(app);
 
+app.get("/agents/", (c) => c.redirect("/agents"));
+app.get("/agents", async (c) => {
+  const page = await c.env.ASSETS.fetch(new URL("/", c.req.url));
+  const title = "Runison MCP — Connect your coding agent";
+  const description =
+    "Connect Codex, Claude Code or another MCP client to Runison. Get setup prompts, sample projects and the Runison skill.";
+  return new HTMLRewriter()
+    .on("title", {
+      element(el) {
+        el.setInnerContent(title);
+      },
+    })
+    .on('meta[property="og:title"]', {
+      element(el) {
+        el.setAttribute("content", title);
+      },
+    })
+    .on('meta[name="description"], meta[property="og:description"]', {
+      element(el) {
+        el.setAttribute("content", description);
+      },
+    })
+    .transform(page);
+});
+
 app.get("/rooms/:id", (c) => {
   if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);
   return c.env.ASSETS.fetch(new URL("/", c.req.url));
