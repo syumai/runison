@@ -163,25 +163,16 @@ function Workspace({
   const showingProblems = panel === "problems";
   const preview = panel === "preview";
   const expanded = panel !== "closed";
-  const [wide, setWide] = useState(
-    () => matchMedia("(min-width: 840px)").matches,
-  );
-  useEffect(() => {
-    const query = matchMedia("(min-width: 840px)");
-    const update = () => setWide(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
   const [dockRight, setDockRight] = useState(
     () =>
-      (localStorage.runisonPanelDock ?? localStorage.runisonPreviewDock) ===
-      "right",
+      (localStorage.runisonPanelDock ?? localStorage.runisonPreviewDock) !==
+      "bottom",
   );
   const [maximized, maximize] = useState(false);
   const maximizeLabel = (maximized ? "Restore " : "Maximize ") + panel;
   const [width, setWidth] = useState(45);
   const [height, setHeight] = useState(240);
-  const side = expanded && wide && dockRight && !maximized;
+  const side = expanded && dockRight && !maximized;
   function togglePanel(target: "output" | "problems" | "preview") {
     if (panel === target) {
       maximize(false);
@@ -460,11 +451,7 @@ function Workspace({
   });
   const resize = (value: number) => {
     if (side) {
-      setWidth(
-        (Math.max(400, Math.min(window.innerWidth * 0.68, value)) /
-          window.innerWidth) *
-          100,
-      );
+      setWidth(Math.max(32, Math.min(68, (value / window.innerWidth) * 100)));
       return;
     }
     setHeight(Math.max(100, Math.min(window.innerHeight * 0.65, value)));
@@ -712,6 +699,7 @@ function Workspace({
           <div className="outputbar">
             <button
               className="toggle"
+              title="Output"
               aria-expanded={panel === "output"}
               aria-controls="output"
               onClick={() => togglePanel("output")}
@@ -722,6 +710,7 @@ function Workspace({
             {(result?.html || server) && (
               <button
                 className="toggle preview-toggle"
+                title="Preview"
                 aria-expanded={preview}
                 aria-controls="preview"
                 onClick={() => togglePanel("preview")}
@@ -732,6 +721,7 @@ function Workspace({
             {ts && compiler === "ready" && (
               <button
                 className="toggle ts-problems"
+                title="Problems"
                 aria-controls="problems"
                 aria-expanded={showingProblems}
                 onClick={() => togglePanel("problems")}
@@ -777,7 +767,7 @@ function Workspace({
             )}
             {expanded && (
               <div className="panel-tools">
-                {wide && !maximized && (
+                {!maximized && (
                   <button
                     title={side ? "Dock below" : "Dock right"}
                     aria-label={side ? "Dock below" : "Dock right"}

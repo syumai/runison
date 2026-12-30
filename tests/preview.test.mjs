@@ -32,7 +32,7 @@ test("PHP renders an interactive page and preserves it across layouts and raw ou
   await preview.getByText("Hello, Runison!").waitFor();
   await preview.getByText("Clicks: 0").click();
   await preview.getByText("Clicks: 1").waitFor();
-  await button("Dock right").click();
+  await button("Dock below").waitFor();
   const bounds = await frame.boundingBox();
   assert.ok(bounds.x > 400);
   await page
@@ -53,8 +53,9 @@ test("PHP renders an interactive page and preserves it across layouts and raw ou
   await preview.getByText("Clicks: 1").waitFor();
   await button("Dock right").click();
   await page.setViewportSize({ width: 375, height: 720 });
-  await page.locator('[data-layout="bottom"]').waitFor();
-  assert.equal((await frame.boundingBox()).width, 375);
+  await page.locator('[data-layout="right"]').waitFor();
+  const narrow = await frame.boundingBox();
+  assert.ok(narrow.x > 0 && narrow.x + narrow.width <= 375);
   assert.ok(
     await page
       .locator(".outputbar")
@@ -66,6 +67,51 @@ test("PHP renders an interactive page and preserves it across layouts and raw ou
   await run(page, '<?php echo "<p>partial</p>"; throw new Exception("oops");');
   await page.locator("pre.failed").filter({ hasText: "oops" }).waitFor();
   assert.equal(await frame.count(), 0);
+});
+
+test("Dock preference follows the browser across rooms and viewport changes", async (t) => {
+  const page = await openRoom(t, "JavaScript");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const layout = (dock) =>
+    page.locator(`.panel[data-layout="${dock}"] .grip`).waitFor();
+  const preference = () =>
+    page.evaluate(() => localStorage.getItem("runisonPanelDock"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await run(page, 'console.log("<h1>Hello</h1>");');
+  await page.locator("#preview").waitFor();
+  await layout("right");
+  assert.equal(await preference(), null);
+  await button("Dock below").click();
+  await layout("bottom");
+  assert.equal(await preference(), "bottom");
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await button("Output").click();
+  await layout("bottom");
+  await page.reload();
+  await page.getByText("Connected").waitFor();
+  await run(page);
+  await page.locator("#preview").waitFor();
+  await layout("bottom");
+  await page.goto("http://localhost:8787/");
+  await button("Create room").click();
+  await page.getByText("Connected").waitFor();
+  await button("Output").click();
+  await layout("bottom");
+  await button("Dock right").click();
+  await layout("right");
+  assert.equal(await preference(), "right");
+  await page.evaluate(() =>
+    localStorage.setItem("runisonPreviewDock", "bottom"),
+  );
+  await page.reload();
+  await page.getByText("Connected").waitFor();
+  await button("Output").click();
+  await layout("right");
+  await page.evaluate(() => localStorage.removeItem("runisonPanelDock"));
+  await page.reload();
+  await page.getByText("Connected").waitFor();
+  await button("Output").click();
+  await layout("bottom");
 });
 
 test("JavaScript output can run inline scripts but cannot read the room or fetch resources", async (t) => {

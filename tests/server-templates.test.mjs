@@ -45,7 +45,7 @@ for (const language of [
       await frame.getByText("Refresh total").click();
       await frame.getByText("2", { exact: true }).waitFor();
       if (language === "TypeScript") {
-        await button("Dock right").click();
+        await button("Dock below").waitFor();
         const box = () => page.locator(".output").boundingBox();
         const size = await box();
         await button("Output").click();
@@ -60,6 +60,10 @@ for (const language of [
         await page.setViewportSize({ width: 375, height: 720 });
         for (const name of ["Output", "Problems 0", "Preview"]) {
           await button(name).click();
+          assert.equal(
+            await page.locator(".panel").getAttribute("data-layout"),
+            "right",
+          );
           assert.ok(
             await page
               .locator(".outputbar")

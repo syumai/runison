@@ -231,7 +231,7 @@ The server expires after five minutes or can be stopped earlier. Starting anothe
 
 Run a program that prints HTML to see an interactive Preview in any language. Start the output with a tag or a doctype. Use Output to inspect the source. Errors and plain text open in Output. The preview runs inline JavaScript automatically, so review shared code before running it. It uses a sandboxed iframe without same-origin access, with a content policy that blocks external scripts, styles, images and fetch requests. Use inline styles and scripts or data URLs for images.
 
-Output, Preview and Problems share one panel. On wide screens, dock it to the right or below the editor. Drag the divider to resize it. Switching tabs preserves the panel size, position and maximized state. Narrow screens default to a stacked layout. Preview state is local to each browser and resets on each run.
+Output, Preview and Problems share one panel to the right of the editor by default. Use **Dock below** or **Dock right** to change its position. Runison remembers your choice in this browser across rooms and screen sizes. Drag the divider to resize the panel. Switching tabs preserves the panel size, position and maximized state. Preview state is local to each browser and resets on each run.
 
 PHP supports mixed HTML and PHP templates in both single-file and multi-file rooms. Script mode starts fresh on every run. HTTP mode retains state between requests. Composer packages are unavailable.
 
