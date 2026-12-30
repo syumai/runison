@@ -368,6 +368,14 @@ dialog .primary {
     display: none;
   }
 }
+@media (max-width: 620px), (max-height: 820px) {
+  .starter-row {
+    margin-top: 16px;
+  }
+  .starter-hint {
+    margin: 8px 0 16px;
+  }
+}
 @media (max-width: 620px) {
   .starter-row {
     flex-wrap: wrap;
@@ -380,16 +388,14 @@ dialog .primary {
   .starter-choice .template-select {
     max-width: none;
   }
-  .starter-hint {
-    margin: 8px 0 16px;
-  }
 }
-@media (max-height: 800px) {
-  .hero {
-    padding-block: 24px;
+@media (max-width: 620px) and (max-height: 720px) {
+  .starter-row {
+    margin-top: 8px;
+    gap: 4px;
   }
-  .hero p {
-    margin-top: 12px;
+  .starter-hint {
+    margin-block: 6px 12px;
   }
 }
 @media (max-width: 380px) {
