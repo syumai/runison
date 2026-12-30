@@ -12,7 +12,7 @@ import {
 import { FileBar, RoomSettings, type TabControl } from "./files.tsx";
 import { main, type SourceFile } from "./project.ts";
 import { pack, esmMode } from "./pack.ts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   CircleX,
   Play,
@@ -40,6 +40,7 @@ import { Preview } from "./preview.tsx";
 import { Logo } from "./language.tsx";
 import type { Preferences } from "./preferences.tsx";
 import { connect } from "./editor.ts";
+import { OpeningMessage, RoomLoading } from "./room-loading.tsx";
 import "./room.css";
 import type { CompilerState, Problem } from "./typescript.ts";
 import { version } from "typescript/package.json";
@@ -109,18 +110,15 @@ export default function Room({
       })
       .catch(() => setFailed(true));
   }, [id]);
-  if (!room)
+  if (failed)
     return (
       <main>
-        {failed ? (
-          <p role="alert">
-            Could not open room. <a href="/">Back home</a>
-          </p>
-        ) : (
-          "Opening room…"
-        )}
+        <p role="alert">
+          Could not open room. <a href="/">Back home</a>
+        </p>
       </main>
     );
+  if (!room) return <RoomLoading />;
   return <Workspace id={id} {...room} dark={dark} prefs={prefs} />;
 }
 
@@ -152,7 +150,11 @@ function Workspace({
   const [panel, setPanel] = useState<
     "output" | "preview" | "problems" | "closed"
   >("closed");
-  const [synced, sync] = useState(false);
+  const [connection, setConnection] = useState<
+    "opening" | "connected" | "reconnecting"
+  >("opening");
+  const opening = connection === "opening";
+  const synced = connection === "connected";
   const [people, setPeople] = useState<string[]>([]);
   const [engine, setEngine] = useState(initialEngine);
   // sandbox-workers puts the Wasm adapter after the runtime name and version.
@@ -281,7 +283,7 @@ function Workspace({
               ),
           );
         }
-        sync(ready);
+        if (!firstSync) setConnection(ready ? "connected" : "reconnecting");
       },
       setPeople,
       setPosition,
@@ -301,21 +303,23 @@ function Workspace({
       clearTimeout(timer.current);
     };
   }, [id, language]);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (opening) return;
     const session = editor.current;
     if (!session) return;
     if (!active || active.id !== current) select(main);
     session.open(active ?? session.files.entry);
     session.configure(prefs, dark);
-  }, [active, current, prefs, dark, id, language, files]);
-  useEffect(() => {
+  }, [opening, active, current, prefs, dark, id, language, files]);
+  useLayoutEffect(() => {
+    if (opening) return;
     localStorage.runisonWrap = String(wrap);
     const desktop = matchMedia("(min-width: 900px)");
     const layout = () => editor.current?.layout(desktop.matches && map, wrap);
     layout();
     desktop.addEventListener("change", layout);
     return () => desktop.removeEventListener("change", layout);
-  }, [map, wrap, id, language, active]);
+  }, [opening, map, wrap, id, language, active]);
   async function run() {
     if (!canRun || !editor.current) return;
     const session = editor.current;
@@ -416,6 +420,7 @@ function Workspace({
     timer.current = window.setTimeout(() => setFeedback(""), 2000);
   }
   useEffect(() => {
+    if (opening) return;
     function shortcut(e: KeyboardEvent) {
       if (
         document.querySelector("dialog[open]") ||
@@ -457,7 +462,7 @@ function Workspace({
     setHeight(Math.max(100, Math.min(window.innerHeight * 0.65, value)));
   };
   return (
-    <main className="workspace" data-language={language}>
+    <main className="workspace" data-language={language} aria-busy={opening}>
       <div className="editor-bar">
         <div className="room-language">
           <Logo language={language} />
@@ -647,7 +652,8 @@ function Workspace({
         data-layout={side ? "right" : expanded && maximized ? "full" : "bottom"}
       >
         <div className="code-area">
-          {active && editor.current && (
+          {opening && <OpeningMessage />}
+          {!opening && active && editor.current && (
             <FileBar
               ref={tabControl}
               files={files}
@@ -693,7 +699,7 @@ function Workspace({
           className="output"
           style={{
             width: side ? width + "%" : undefined,
-            height: !expanded ? 38 : side || maximized ? "100%" : height,
+            height: !expanded ? undefined : side || maximized ? "100%" : height,
           }}
         >
           <div className="outputbar">

@@ -3,10 +3,12 @@ import { lazy, Suspense, useState } from "react";
 import { Moon, Sun, Plug } from "lucide-react";
 import { defaults, PersonalSettings } from "./preferences.tsx";
 import { Home } from "./home.tsx";
+import { RoomLoading } from "./room-loading.tsx";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
 import "./controls.css";
+import "./room-shell.css";
 
 const Room = lazy(() => import("./room.tsx"));
 const Guide = lazy(() => import("./agents.tsx"));
@@ -67,7 +69,7 @@ function App() {
         </div>
       </header>
       {id ? (
-        <Suspense fallback={<main>Opening room…</main>}>
+        <Suspense fallback={<RoomLoading />}>
           <Room id={decodeURIComponent(id)} dark={dark} prefs={prefs} />
         </Suspense>
       ) : guide ? (

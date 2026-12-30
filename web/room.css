@@ -1,96 +1,8 @@
-.ide.dark {
-  --bg: #171922;
-  --surface: #1d202a;
-  --line: #313542;
-  --ink: #e6e8f0;
-  --muted: #b0b6c7;
-  --hover: #ffffff10;
-  --active-line: #252936;
-  --cursor-line: #a6b6e60d;
-  --numbers: #8991a6;
-}
-.ide:not(.dark) {
-  --bg: #f7f8fa;
-  --hover: #14172a0c;
-  --active-line: #f5f6f9;
-  --cursor-line: #3542680a;
-  --numbers: #757b90;
-}
-.ide header,
-.ide .icon {
-  background: var(--bg);
-}
-.ide {
-  --mono: "JetBrains Mono", monospace;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
-.ide .nav {
-  height: 44px;
-  max-width: none;
-  padding: 0 18px;
-  gap: 16px;
-}
-.ide .brand {
-  font-size: 19px;
-  gap: 6px;
-  letter-spacing: -0.8px;
-}
-.ide .brand img {
-  width: 26px;
-}
-.ide .tools {
-  margin-left: auto;
-  gap: 16px;
-}
-.ide .github {
-  display: none;
-}
-.ide .icon {
-  border: none;
-  width: 30px;
-  height: 30px;
-}
-.ide code,
-.ide kbd,
-.ide pre,
-.editor .cm-scroller,
-.editor .cm-ySelectionInfo {
-  font-family: var(--mono);
-}
-.room-id {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 13px;
-  color: var(--muted);
-  min-width: 0;
-}
-.room-id code {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.room-id span {
-  font-size: 20px;
-  color: var(--grid);
-}
-.workspace,
 .panel,
 .output {
   display: flex;
   flex-direction: column;
   min-height: 0;
-}
-.workspace {
-  max-width: none;
-  padding: 0;
-  margin: 0;
-  flex: 1;
-  background: var(--surface);
 }
 .editor-bar,
 .outputbar,
@@ -100,10 +12,20 @@
   flex: none;
 }
 .editor-bar {
-  height: 37px;
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+}
+.editor .cm-scroller,
+.editor .cm-ySelectionInfo {
+  font-family: var(--mono);
+}
+/* The first sync determines the file tree, tabs and execution mode. */
+.workspace[aria-busy="true"] .editor-bar > *,
+.workspace[aria-busy="true"] .editor {
+  visibility: hidden;
+}
+.code-area > .room-opening {
+  position: absolute;
+  inset: 0;
 }
 .room-language {
   display: flex;
@@ -164,6 +86,7 @@
   margin-left: 6px;
 }
 .people {
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   gap: 6px;
   cursor: help;
@@ -309,9 +232,6 @@
 .outputbar button:hover {
   color: var(--primary);
 }
-.output:not(:has([aria-expanded="true"])) {
-  border-top: 1px solid var(--line);
-}
 .output pre {
   overflow: auto;
   white-space: pre-wrap;
@@ -326,16 +246,6 @@
 }
 .failed {
   color: var(--danger);
-}
-.status {
-  height: 23px;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  padding: 0 18px;
-  gap: 20px;
-  font-variant-numeric: tabular-nums;
 }
 .status .vim-mode {
   white-space: nowrap;
@@ -422,7 +332,7 @@
   cursor: pointer;
   color: var(--muted);
   font:
-    17px/19px "Inter Variable",
+    17px/19px "Runison Inter",
     sans-serif;
 }
 .editor .cm-foldPlaceholder {
@@ -440,7 +350,7 @@
 .editor .cm-panels,
 .editor .cm-tooltip {
   font:
-    12px "Inter Variable",
+    12px "Runison Inter",
     sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -462,22 +372,6 @@
   }
   .editor .cm-foldGutter .cm-gutterElement {
     min-width: 13px;
-  }
-  .ide .nav {
-    height: 44px;
-    gap: 9px;
-    padding: 0 10px;
-  }
-  .ide .brand {
-    font-size: 0;
-    gap: 0;
-  }
-  .ide .tools,
-  .room-id {
-    gap: 9px;
-  }
-  .room-id {
-    font-size: 12px;
   }
   .room-language {
     padding-left: 10px;

@@ -1,0 +1,139 @@
+@font-face {
+  font-family: "Runison Mono";
+  font-display: optional;
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2")
+    format("woff2");
+}
+.ide.dark {
+  --bg: #171922;
+  --surface: #1d202a;
+  --line: #313542;
+  --ink: #e6e8f0;
+  --muted: #b0b6c7;
+  --hover: #ffffff10;
+  --active-line: #252936;
+  --cursor-line: #a6b6e60d;
+  --numbers: #8991a6;
+}
+.ide:not(.dark) {
+  --bg: #f7f8fa;
+  --hover: #14172a0c;
+  --active-line: #f5f6f9;
+  --cursor-line: #3542680a;
+  --numbers: #757b90;
+}
+.ide header,
+.ide .icon {
+  background: var(--bg);
+}
+.ide {
+  --mono: "Runison Mono", ui-monospace, monospace;
+  font-family: "Runison Inter", sans-serif;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.ide .nav {
+  height: 44px;
+  max-width: none;
+  padding: 0 18px;
+  gap: 16px;
+}
+.ide .brand {
+  font-size: 19px;
+  gap: 6px;
+  letter-spacing: -0.8px;
+}
+.ide .brand img {
+  width: 26px;
+}
+.ide .tools {
+  margin-left: auto;
+  gap: 16px;
+}
+.ide .github {
+  display: none;
+}
+.ide .icon {
+  border: none;
+  width: 30px;
+  height: 30px;
+}
+.ide code,
+.ide kbd,
+.ide pre {
+  font-family: var(--mono);
+}
+.room-id {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 0;
+}
+.room-id code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-id span {
+  font-size: 20px;
+  color: var(--grid);
+}
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  background: var(--surface);
+}
+.editor-bar {
+  height: 37px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.status {
+  height: 23px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  padding: 0 18px;
+  gap: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.output {
+  height: 38px;
+}
+.output:not(:has([aria-expanded="true"])) {
+  border-top: 1px solid var(--line);
+}
+.room-opening {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+@media (max-width: 650px) {
+  .ide .nav {
+    gap: 9px;
+    padding: 0 10px;
+  }
+  .ide .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .ide .tools,
+  .room-id {
+    gap: 9px;
+  }
+  .room-id {
+    font-size: 12px;
+  }
+}
