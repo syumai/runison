@@ -1,3 +1,4 @@
+import { isTemplate } from "../shared/templates.ts";
 import { hosting } from "./hosting.ts";
 export { HttpSession } from "./http-session.ts";
 import { Hono } from "hono";
@@ -22,15 +23,21 @@ app.get("/rooms/:id", (c) => {
 
 app.post("/api/rooms", async (c) => {
   const body = await c.req
-    .json<{ language?: unknown; multi?: unknown }>()
+    .json<{ language?: unknown; multi?: unknown; template?: unknown }>()
     .catch(() => null);
   if (!isLanguage(body?.language))
     return c.json({ error: "Choose a supported language." }, 400);
+  if (
+    body.template !== undefined &&
+    (!isTemplate(body.template) || body.multi === true)
+  )
+    return c.json({ error: "Choose a valid single-file template." }, 400);
   const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const response = await room(c.env, id).fetch(
     "https://room/metadata?language=" +
       body.language +
-      (body.multi === true ? "&multi=1" : ""),
+      (body.multi === true ? "&multi=1" : "") +
+      (body.template ? "&template=" + body.template : ""),
     { method: "POST" },
   );
   if (!response.ok) return c.json({ error: "Unable to create room." }, 503);

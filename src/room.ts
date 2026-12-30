@@ -1,3 +1,4 @@
+import { templates, isTemplate } from "../shared/templates.ts";
 import { YDurableObjects } from "y-durableobjects";
 import * as Y from "yjs";
 import { languages, isLanguage, type Language } from "../shared/languages.ts";
@@ -31,9 +32,17 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
     this.language = await this.state.storage.get<Language>("language");
   }
 
-  protected async initialize(language: Language, multi: boolean) {
+  protected async initialize(
+    language: Language,
+    multi: boolean,
+    template: string | null,
+  ) {
     const seed = new Y.Doc();
-    seed.getText("codemirror").insert(0, languages[language].sample);
+    const code =
+      !multi && isTemplate(template)
+        ? templates[template].code(language)
+        : languages[language].sample;
+    seed.getText("codemirror").insert(0, code);
     if (multi) seed.getMap("settings").set("multi", true);
     await this.updateYDoc(Y.encodeStateAsUpdate(seed));
     await this.state.storage.put("language", language);
@@ -52,6 +61,7 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
           await this.initialize(
             creating && isLanguage(choice) ? choice : "javascript",
             creating && url.searchParams.get("multi") === "1",
+            creating ? url.searchParams.get("template") : null,
           );
         }
       });

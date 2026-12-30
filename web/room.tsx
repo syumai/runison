@@ -1,4 +1,5 @@
-import { serverTemplates } from "./server-templates.ts";
+import { TemplateSelect } from "./template-select.tsx";
+import { templates, templateIds, type Template } from "../shared/templates.ts";
 import {
   RunMode,
   ServerBar,
@@ -199,12 +200,20 @@ function Workspace({
   const templateDialog = useRef<HTMLDialogElement>(null);
   const beforeTemplate = useRef("");
   const [codeChanged, setCodeChanged] = useState(false);
+  const [template, setTemplate] = useState<Template>("counter");
+  const [modeSwitch, setModeSwitch] = useState(false);
+  function promptTemplate(id: Template, switching = false) {
+    if (!editor.current) return;
+    beforeTemplate.current = editor.current.read();
+    setCodeChanged(false);
+    setTemplate(id);
+    setModeSwitch(switching);
+    templateDialog.current?.showModal();
+  }
   function changeMode(serve: boolean) {
     if (serve === http || !editor.current) return;
     if (!serve) return setHttp(false);
-    beforeTemplate.current = editor.current.read();
-    setCodeChanged(false);
-    templateDialog.current?.showModal();
+    promptTemplate("counter", true);
   }
   function chooseTemplate(replace: boolean) {
     const session = editor.current;
@@ -217,11 +226,15 @@ function Workspace({
         return;
       }
       select(main);
-      session.replaceEntry(serverTemplates[language]);
+      session.replaceEntry(templates[template].code(language));
+      if (!server) {
+        setResult(undefined);
+        setPanel("auto");
+      }
       maximize(false);
     }
     templateDialog.current?.close();
-    setHttp(true);
+    setHttp(templates[template].server);
   }
   const [server, setServer] = useState<Server>();
   const [reload, refresh] = useState(0);
@@ -254,11 +267,24 @@ function Workspace({
 
   const timer = useRef<number>(0);
   useEffect(() => {
+    let firstSync = true;
     const session = connect(
       host.current!,
       id,
       language,
-      sync,
+      (ready) => {
+        if (ready && firstSync) {
+          firstSync = false;
+          const code = session.read();
+          setHttp(
+            templateIds.some(
+              (id) =>
+                templates[id].server && templates[id].code(language) === code,
+            ),
+          );
+        }
+        sync(ready);
+      },
       setPeople,
       setPosition,
       setMode,
@@ -423,6 +449,12 @@ function Workspace({
                 : runtime}
             </span>
           )}
+          {!files.length && (
+            <TemplateSelect
+              disabled={!synced || running}
+              onChange={(id) => promptTemplate(id)}
+            />
+          )}
         </div>
         <div className="actions">
           <div className="editor-tools">
@@ -514,15 +546,19 @@ function Workspace({
       >
         <form method="dialog">
           <h2 id="template-title">
-            Use a server template?
-            <button aria-label="Cancel" type="submit">
+            {modeSwitch ? "Use a server template?" : "Load template?"}
+            <button aria-label="Close" type="submit">
               <X />
             </button>
           </h2>
-          <p>
-            Start with a shared counter. Anyone with the server URL can add to
-            the same total until the server stops.
-          </p>
+          {!files.length && (
+            <TemplateSelect
+              value={template}
+              onChange={setTemplate}
+              serverOnly={modeSwitch}
+            />
+          )}
+          <p>{templates[template].description}</p>
           <div className="template-notice" role="status">
             {codeChanged && (
               <strong>
@@ -540,14 +576,20 @@ function Workspace({
             )}{" "}
             for everyone in this room.
             {files.length > 0 && " Other files stay unchanged."}
+            {server &&
+              " The running server keeps its current code until you stop or rerun it."}
           </div>
           <div className="template-actions">
             <button
               type="button"
               disabled={!synced}
-              onClick={() => chooseTemplate(false)}
+              onClick={() =>
+                modeSwitch
+                  ? chooseTemplate(false)
+                  : templateDialog.current?.close()
+              }
             >
-              Keep my code
+              {modeSwitch ? "Keep my code" : "Cancel"}
             </button>
             <button
               type="button"

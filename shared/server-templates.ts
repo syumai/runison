@@ -1,4 +1,4 @@
-import type { Language } from "../shared/languages.ts";
+import type { Language } from "./languages.ts";
 
 // The count lives in the interpreter. Visitors can reload without voting twice.
 const page = (count: string) => `<!doctype html>
@@ -80,5 +80,80 @@ if ($request['method'] === 'POST') {
 }
 ?>
 ${page("<?= $state['count'] ?>")}
+`,
+};
+
+const jsonApi = (typed: boolean) => `let visits = 0;
+
+export default {
+  fetch(request${typed ? ": Request" : ""}) {
+    return Response.json({
+      path: new URL(request.url).pathname,
+      method: request.method,
+      visits: ++visits,
+    });
+  },
+};
+`;
+
+export const apiTemplates: Record<Language, string> = {
+  javascript: jsonApi(false),
+  typescript: jsonApi(true),
+  python: `import json
+
+visits = 0
+
+def fetch(request):
+    global visits
+    visits += 1
+    data = {
+        "path": request["path"],
+        "method": request["method"],
+        "visits": visits,
+    }
+    return {
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps(data),
+    }
+`,
+  ruby: `require "json"
+
+@visits = 0
+
+def fetch(request)
+  @visits += 1
+  data = {
+    path: request["path"],
+    method: request["method"],
+    visits: @visits,
+  }
+  { headers: { "Content-Type" => "application/json" }, body: JSON.generate(data) }
+end
+`,
+  perl: `use JSON::PP;
+
+my $visits = 0;
+
+sub fetch {
+    my ($request) = @_;
+    return {
+        headers => { "Content-Type" => "application/json" },
+        body => JSON::PP->new->encode({
+            path => $request->{path},
+            method => $request->{method},
+            visits => ++$visits,
+        }),
+    };
+}
+`,
+  php: `<?php
+$headers['Content-Type'] = 'application/json';
+$state['visits'] ??= 0;
+
+echo json_encode([
+    'path' => $request['path'],
+    'method' => $request['method'],
+    'visits' => ++$state['visits'],
+]);
 `,
 };

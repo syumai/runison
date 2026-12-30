@@ -297,3 +297,115 @@ dialog .primary {
     display: none;
   }
 }
+
+.starter-row,
+.starter-choice {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  gap: 12px;
+}
+.starter-row {
+  margin-top: 20px;
+  justify-content: space-between;
+}
+.starter-choice {
+  flex: 1;
+  font-weight: 580;
+}
+.starter-row .multi-choice {
+  margin: 0 0 0 auto;
+  align-self: center;
+}
+.starter-choice .template-select {
+  flex: 1;
+  max-width: 320px;
+  margin: 0;
+}
+.starter-hint {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 10px 0 20px;
+}
+.template-select {
+  font-size: 14px;
+}
+.template-select .select-wrap {
+  min-width: 0;
+}
+.template-select.compact {
+  width: 122px;
+  margin-left: 6px;
+}
+.template-select.compact select {
+  font-size: 12px;
+  height: 26px;
+  border-radius: 6px;
+  padding: 0 20px 0 26px;
+}
+.template-select.compact svg.lucide {
+  width: 14px;
+  right: 6px;
+}
+.template-select.compact svg.template-icon {
+  left: 7px;
+}
+@media (max-width: 1000px) {
+  .template-select.compact {
+    width: 29px;
+    margin-left: 0;
+  }
+  .template-select.compact select {
+    color: transparent;
+    padding: 0;
+  }
+  .template-select.compact :is(optgroup, option) {
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .template-select.compact svg:not(.template-icon) {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .starter-row {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .starter-row .multi-choice {
+    order: -1;
+    margin: 0;
+  }
+  .starter-choice {
+    flex-basis: 100%;
+  }
+  .starter-choice .template-select {
+    max-width: none;
+  }
+  .starter-hint {
+    margin: 8px 0 16px;
+  }
+}
+@media (max-height: 800px) {
+  .hero {
+    padding-block: 24px;
+  }
+  .hero p {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .starter-choice {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .starter-choice select {
+    font-size: 13px;
+    padding-inline: 8px 25px;
+  }
+  .starter-choice .select-wrap svg {
+    right: 7px;
+  }
+}

@@ -4,6 +4,17 @@
 
 Runison is a collaborative code playground for JavaScript, TypeScript, Python, Ruby, Perl and PHP. Choose a language, open a room and send the room link to a collaborator. Anyone with the link can edit and run the code. Each run starts in a fresh [sandbox-workers](https://github.com/syumai/sandbox-workers) runtime. Output stays in the browser that ran the code.
 
+## Try a template
+
+Choose a single-file template when creating a room or use **Templates** beside the language in the editor. On small screens, tap the layout icon. Loading a template in an existing room asks for confirmation before replacing the shared code. It never runs the example automatically.
+
+| Template | Try it |
+| --- | --- |
+| Console output | Press **Run** to see a greeting. In TypeScript, click the inferred type beside `// ^?`. |
+| Interactive HTML preview | Press **Run** and interact with the page in **Preview**. Open **Output** to inspect its HTML. |
+| Shared counter | Press **Serve** and share the server URL. Visitors can increment the same counter. |
+| JSON API | Press **Serve** and open a path under the shared URL. The response includes the path, method and request count. |
+
 ## Local development
 
 Use Node.js 24 or newer and pnpm 12. The workspace installs the web app and all five runtime Workers together.
@@ -49,7 +60,7 @@ Projects are packaged in the browser for one sandbox execution. The 64 KiB runti
 
 ## Short-lived HTTP servers
 
-In any room, open the arrow beside **Run**, choose **HTTP server**, then choose **Keep my code** or **Use template**. The template replaces the shared entry file and leaves other files intact. Press **Serve** to start. With the template, click **+1** to increment the shared counter and **Refresh total** to see other visitors’ changes. A new server starts at zero. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
+In any room, open the arrow beside **Run**, choose **HTTP server**, then choose **Keep my code** or **Use template**. The template replaces the shared entry file and leaves other files intact. Press **Serve** to start. With the shared counter template, click **+1** to increment the shared counter and **Refresh total** to see other visitors’ changes. A new server starts at zero. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
 
 ```ts
 let visits = 0;

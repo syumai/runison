@@ -1,3 +1,9 @@
+import { TemplateSelect } from "./template-select.tsx";
+import {
+  templates,
+  defaultTemplate,
+  type Template,
+} from "../shared/templates.ts";
 import { useState, type FormEvent } from "react";
 import {
   Plus,
@@ -13,6 +19,9 @@ import { Logo } from "./language.tsx";
 export function Home() {
   const [join, setJoin] = useState(false);
   const [language, choose] = useState<Language>("javascript");
+  const [multi, setMulti] = useState(false);
+  const [choice, setChoice] = useState<Template>();
+  const template = choice ?? defaultTemplate(language);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function open(e: FormEvent<HTMLFormElement>) {
@@ -42,7 +51,8 @@ export function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           language,
-          multi: new FormData(e.currentTarget).has("multi"),
+          multi,
+          template: multi ? undefined : template,
         }),
       });
       if (!res.ok) throw new Error();
@@ -62,9 +72,9 @@ export function Home() {
             <em>Run in sync.</em>
           </h1>
           <p>
-            A real-time collaborative code playground.
+            Write and run code together in real time.
             <br />
-            Pick a language, share a link, and start coding.
+            Preview HTML or share a live HTTP server.
           </p>
         </div>
         <img src="/keys.svg" alt="" />
@@ -117,10 +127,30 @@ export function Home() {
                   </label>
                 ))}
               </div>
-              <label className="check-row multi-choice">
-                <input type="checkbox" name="multi" />
-                Multiple files
-              </label>
+              <div className="starter-row">
+                {!multi && (
+                  <div className="starter-choice">
+                    <span>Template</span>
+                    <TemplateSelect value={template} onChange={setChoice} />
+                  </div>
+                )}
+                <label className="check-row multi-choice">
+                  <input
+                    type="checkbox"
+                    name="multi"
+                    checked={multi}
+                    onChange={(e) => setMulti(e.target.checked)}
+                  />
+                  Multiple files
+                </label>
+              </div>
+              <p className="starter-hint" aria-live="polite">
+                {multi
+                  ? "Organize code in files and folders. Everyone in the room can edit them."
+                  : language === "typescript" && template === "console"
+                    ? "Click the type beside // ^? to inspect it, then press Run to see the output."
+                    : templates[template].description}
+              </p>
             </fieldset>
           )}
           {error && (
