@@ -1,3 +1,4 @@
+import { projects, type ProjectId } from "../shared/projects.ts";
 import { TemplateSelect } from "./template-select.tsx";
 import {
   templates,
@@ -20,6 +21,7 @@ export function Home() {
   const [join, setJoin] = useState(false);
   const [language, choose] = useState<Language>("javascript");
   const [multi, setMulti] = useState(false);
+  const [project, setProject] = useState<ProjectId>("basic");
   const [choice, setChoice] = useState<Template>();
   const template = choice ?? defaultTemplate(language);
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ export function Home() {
         body: JSON.stringify({
           language,
           multi,
-          template: multi ? undefined : template,
+          template: multi ? project : template,
         }),
       });
       if (!res.ok) throw new Error();
@@ -128,12 +130,18 @@ export function Home() {
                 ))}
               </div>
               <div className="starter-row">
-                {!multi && (
-                  <div className="starter-choice">
-                    <span>Template</span>
+                <div className="starter-choice">
+                  <span>Template</span>
+                  {multi ? (
+                    <TemplateSelect
+                      multi
+                      value={project}
+                      onChange={setProject}
+                    />
+                  ) : (
                     <TemplateSelect value={template} onChange={setChoice} />
-                  </div>
-                )}
+                  )}
+                </div>
                 <label className="check-row multi-choice">
                   <input
                     type="checkbox"
@@ -146,7 +154,7 @@ export function Home() {
               </div>
               <p className="starter-hint" aria-live="polite">
                 {multi
-                  ? "Organize code in files and folders. Everyone in the room can edit them."
+                  ? projects[project].description
                   : language === "typescript" && template === "console"
                     ? "Click the type beside // ^? to inspect it, then press Run to see the output."
                     : templates[template].description}

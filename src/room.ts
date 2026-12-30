@@ -1,3 +1,5 @@
+import { starter } from "./project-starters.ts";
+import { projects, isProject } from "../shared/projects.ts";
 import { templates, isTemplate } from "../shared/templates.ts";
 import { YDurableObjects } from "y-durableobjects";
 import * as Y from "yjs";
@@ -54,12 +56,24 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
     template: string | null,
   ) {
     const seed = new Y.Doc();
-    const code =
-      !multi && isTemplate(template)
+    if (multi) {
+      const id = isProject(template) ? template : "basic";
+      const { entry, files } = starter(id, language);
+      const settings = seed.getMap<boolean>("settings");
+      settings.set("multi", true);
+      if (projects[id].server) settings.set("startInServerMode", true);
+      seed.getText("codemirror").insert(0, entry);
+      for (const [path, source] of Object.entries(files)) {
+        const key = "file:" + crypto.randomUUID();
+        seed.getMap<string>("paths").set(key, path);
+        seed.getText(key).insert(0, source);
+      }
+    } else {
+      const code = isTemplate(template)
         ? templates[template].code(language)
         : languages[language].sample;
-    seed.getText("codemirror").insert(0, code);
-    if (multi) seed.getMap("settings").set("multi", true);
+      seed.getText("codemirror").insert(0, code);
+    }
     await this.updateYDoc(Y.encodeStateAsUpdate(seed));
     await this.state.storage.put("language", language);
     this.language = language;

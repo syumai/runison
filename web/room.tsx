@@ -278,10 +278,11 @@ function Workspace({
           firstSync = false;
           const code = session.read();
           setHttp(
-            templateIds.some(
-              (id) =>
-                templates[id].server && templates[id].code(language) === code,
-            ),
+            session.files.startsInServerMode() ||
+              templateIds.some(
+                (id) =>
+                  templates[id].server && templates[id].code(language) === code,
+              ),
           );
         }
         sync(ready);

@@ -15,6 +15,14 @@ Choose a single-file template when creating a room or use **Templates** beside t
 | Shared counter | Press **Serve** and share the server URL. Visitors can increment the same counter. |
 | JSON API | Press **Serve** and open a path under the shared URL. The response includes the path, method and request count. |
 
+Check **Multiple files** before creating a room to choose a project in any supported language. These starters are available only during creation. Enabling multiple files in an existing room keeps your work intact.
+
+| Project | Try it |
+| --- | --- |
+| Main file only | Start with the usual language sample and add files yourself. |
+| Leaderboard | Change a player's scores and press **Run**. The entry file loads the data and a ranking module to print the standings. |
+| Live poll | Press **Serve**, vote for tea or coffee and share the server URL. The request handler keeps the votes in memory and a separate view renders the results. Votes reset when the server restarts. |
+
 ## Local development
 
 Use Node.js 24 or newer and pnpm 12. The workspace installs the web app and all five runtime Workers together.

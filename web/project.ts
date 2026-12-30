@@ -74,6 +74,8 @@ export function project(
     sources,
     entry,
     files,
+    startsInServerMode: () =>
+      settings.get("multi") && settings.get("startInServerMode"),
     enabled: () => !!settings.get("multi"),
     toggle: (enabled: boolean) => settings.set("multi", enabled),
     save(path: string, id: string = "file:" + crypto.randomUUID()) {

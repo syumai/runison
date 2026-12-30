@@ -9,9 +9,11 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 const starter = (page) =>
   page.getByRole("combobox", { name: "Starter template" });
 
-test("The room API accepts only known single-file templates", async () => {
+test("The room API validates templates against the selected file mode", async () => {
   for (const options of [
     { template: "unknown" },
+    { template: "poll" },
+    { multi: true, template: "unknown" },
     { template: "api", multi: true },
   ]) {
     const response = await fetch(base + "/api/rooms", {
@@ -35,7 +37,7 @@ test("Single-file starters render HTML and switch to a stateful JSON API in ever
         await page.getByText(config.name, { exact: true }).click();
         const multi = page.getByLabel("Multiple files");
         await multi.check();
-        assert.equal(await starter(page).count(), 0);
+        assert.equal(await starter(page).inputValue(), "basic");
         await multi.uncheck();
         await starter(page).selectOption("html");
         await button(page, "Create room").click();

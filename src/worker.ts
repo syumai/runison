@@ -1,3 +1,4 @@
+import { isProject } from "../shared/projects.ts";
 import { isTemplate } from "../shared/templates.ts";
 import { hosting } from "./hosting.ts";
 export { HttpSession } from "./http-session.ts";
@@ -29,9 +30,14 @@ app.post("/api/rooms", async (c) => {
     return c.json({ error: "Choose a supported language." }, 400);
   if (
     body.template !== undefined &&
-    (!isTemplate(body.template) || body.multi === true)
+    !(body.multi === true
+      ? isProject(body.template)
+      : isTemplate(body.template))
   )
-    return c.json({ error: "Choose a valid single-file template." }, 400);
+    return c.json(
+      { error: "Choose a template for the selected file mode." },
+      400,
+    );
   const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const response = await room(c.env, id).fetch(
     "https://room/metadata?language=" +
