@@ -87,6 +87,44 @@ async function perform({ action, code, pos, queries, project }: Request) {
     for (const [path, text] of Object.entries(project.files)) {
       if (path.endsWith(".ts")) sources["/src/project/" + path] = text;
     }
+  // Describe the pinned starter APIs locally. Type checking never downloads
+  // executable packages or declarations from a shared room.
+  if (
+    Object.values(sources).some((text) =>
+      text.includes("https://esm.sh/react@19.1.0"),
+    )
+  )
+    sources["/src/react-starter.d.ts"] = `
+declare const document: { getElementById(id: string): object | null };
+declare module "https://esm.sh/react@19.1.0" {
+  export function createElement(type: string | (() => object), props?: object | null, ...children: unknown[]): object;
+  export function useState<T>(value: T): [T, (next: T | ((previous: T) => T)) => void];
+}
+declare module "https://esm.sh/react-dom@19.1.0/client" {
+  export function createRoot(container: object): { render(element: object): void };
+}
+`;
+  if (
+    project?.server &&
+    Object.values(sources).some((text) =>
+      text.includes("https://esm.sh/hono@4.7.11"),
+    )
+  )
+    sources["/src/hono-starter.d.ts"] = `
+declare module "https://esm.sh/hono@4.7.11" {
+  interface Context {
+    html(body: string): Response;
+    json(value: unknown): Response;
+    text(body: string): Response;
+    req: { param(key: string): string };
+  }
+  export class Hono {
+    get(path: string, handler: (c: Context) => Response | Promise<Response>): this;
+    post(path: string, handler: (c: Context) => Response | Promise<Response>): this;
+    fetch(request: Request): Response | Promise<Response>;
+  }
+}
+`;
   if (project?.server)
     sources["/src/server.d.ts"] = `
 declare class Headers {get(name:string):string|null;set(name:string,value:string):void}
@@ -186,11 +224,7 @@ declare module "http" {export * from "node:http";export {default} from "node:htt
     }));
   }
   const syntax = program.getSyntacticDiagnostics(file);
-  const module = program.getSourceFile(file)?.externalModuleIndicator;
-  const unsupported =
-    "Runison supports single scripts only. Remove import and export declarations.";
   if (action === "emit") {
-    if (module) throw new Error(unsupported);
     if (syntax.length)
       throw new Error(
         syntax.map((d) => "TS" + d.code + ": " + d.text).join("\n"),
@@ -210,14 +244,6 @@ declare module "http" {export * from "node:http";export {default} from "node:htt
       message: d.text,
       severity: d.category === 1 ? ("error" as const) : ("warning" as const),
     }));
-  if (module && !project)
-    issues.unshift({
-      from: module === true ? 0 : Math.max(0, module.pos),
-      to: module === true ? 0 : module.end,
-      code: null,
-      message: unsupported,
-      severity: "error",
-    });
   // Resolve all // ^? positions in the same snapshot as the diagnostics.
   const types = queries?.length
     ? checker

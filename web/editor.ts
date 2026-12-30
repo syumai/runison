@@ -188,7 +188,9 @@ export function connect(
     const ext = active.path.split(".").pop()!.toLowerCase();
     const parsers: Record<string, () => import("@codemirror/state").Extension> =
       {
-        js: javascript,
+        js: () => javascript({ jsx: true }),
+        jsx: () => javascript({ jsx: true }),
+        tsx: () => javascript({ jsx: true, typescript: true }),
         mjs: javascript,
         ts: modes.typescript,
         html,

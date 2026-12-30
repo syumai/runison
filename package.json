@@ -51,6 +51,7 @@
     "@replit/codemirror-vim": "^6.4.0",
     "@sandbox-workers/core": "0.2.3",
     "devicon": "^2.18.0",
+    "esbuild-wasm": "^0.28.2",
     "hono": "^5.0.6",
     "lib0": "^0.2.121",
     "lucide-react": "^1.96.0",

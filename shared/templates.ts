@@ -1,3 +1,4 @@
+import { esmStarters } from "./esm-starters.ts";
 import { languages, type Language } from "./languages.ts";
 import { apiTemplates, serverTemplates } from "./server-templates.ts";
 
@@ -32,6 +33,7 @@ const htmlTemplates: Record<Language, string> = {
 };
 
 export const templates = {
+  ...esmStarters,
   console: {
     title: "Console output",
     description:

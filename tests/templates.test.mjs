@@ -12,6 +12,8 @@ const starter = (page) =>
 test("The room API validates templates against the selected file mode", async () => {
   for (const options of [
     { template: "unknown" },
+    { template: "react" },
+    { template: "hono", multi: true },
     { template: "poll" },
     { multi: true, template: "unknown" },
     { template: "api", multi: true },

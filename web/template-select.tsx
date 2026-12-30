@@ -1,8 +1,10 @@
+import { available } from "../shared/esm-starters.ts";
+import type { Language } from "../shared/languages.ts";
 import { projects, isProject, type ProjectId } from "../shared/projects.ts";
 import { ChevronDown, LayoutTemplate } from "lucide-react";
 import { templates, isTemplate, type Template } from "../shared/templates.ts";
 
-type Props = { disabled?: boolean } & (
+type Props = { language: Language; disabled?: boolean } & (
   | {
       multi: true;
       value: ProjectId;
@@ -18,7 +20,9 @@ type Props = { disabled?: boolean } & (
 );
 export function TemplateSelect(props: Props) {
   const { value, disabled, serverOnly } = props;
-  const options = Object.entries(props.multi ? projects : templates);
+  const options = Object.entries(props.multi ? projects : templates).filter(
+    ([id]) => available(id, props.language),
+  );
   return (
     <span className={"field template-select" + (!value ? " compact" : "")}>
       <span className="select-wrap">

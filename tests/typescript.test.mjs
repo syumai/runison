@@ -107,12 +107,9 @@ test("TypeScript tools follow local and remote edits and run the current emitted
     .locator("pre")
     .getByText(/TS\d+:/)
     .waitFor();
-  await replace(host, "export const x = 42;");
+  await replace(host, "export const x = 42; console.log(x);");
   await run.click();
-  await host
-    .locator("pre")
-    .getByText(/Remove import and export/)
-    .waitFor();
+  await host.locator("pre").getByText("42", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
 });
 

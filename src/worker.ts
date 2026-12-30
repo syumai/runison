@@ -1,3 +1,4 @@
+import { available } from "../shared/esm-starters.ts";
 import { isProject } from "../shared/projects.ts";
 import { isTemplate } from "../shared/templates.ts";
 import { hosting } from "./hosting.ts";
@@ -30,9 +31,11 @@ app.post("/api/rooms", async (c) => {
     return c.json({ error: "Choose a supported language." }, 400);
   if (
     body.template !== undefined &&
-    !(body.multi === true
-      ? isProject(body.template)
-      : isTemplate(body.template))
+    (typeof body.template !== "string" ||
+      !available(body.template, body.language) ||
+      !(body.multi === true
+        ? isProject(body.template)
+        : isTemplate(body.template)))
   )
     return c.json(
       { error: "Choose a template for the selected file mode." },

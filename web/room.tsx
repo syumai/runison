@@ -1,3 +1,4 @@
+import { available } from "../shared/esm-starters.ts";
 import { TemplateSelect } from "./template-select.tsx";
 import { templates, templateIds, type Template } from "../shared/templates.ts";
 import {
@@ -9,7 +10,7 @@ import {
 } from "./hosting.tsx";
 import { FileBar, RoomSettings, type TabControl } from "./files.tsx";
 import { main, type SourceFile } from "./project.ts";
-import { pack } from "./pack.ts";
+import { pack, esmMode } from "./pack.ts";
 import { useEffect, useRef, useState } from "react";
 import {
   CircleX,
@@ -281,7 +282,9 @@ function Workspace({
             session.files.startsInServerMode() ||
               templateIds.some(
                 (id) =>
-                  templates[id].server && templates[id].code(language) === code,
+                  available(id, language) &&
+                  templates[id].server &&
+                  templates[id].code(language) === code,
               ),
           );
         }
@@ -338,10 +341,25 @@ function Workspace({
             .map(([name, text]) => "===== " + name + " =====\n" + text)
             .join("\n\n")
         : code;
+      const modules = sources ?? { [entry]: code };
+      const mode = esmMode(language, entry, modules, http);
+      const esm = mode
+        ? await (await import("./esm.ts")).bundle(entry, modules, mode)
+        : undefined;
+      if (esm?.html) {
+        setResult({
+          code: source,
+          html: esm.html,
+          output: "Browser module · See Preview for output",
+          failed: false,
+        });
+        setPanel("preview");
+        return;
+      }
       if (http) {
         const started = await launch(
           language,
-          await pack(language, entry, sources ?? { [entry]: code }, true),
+          esm?.code ?? (await pack(language, entry, modules, true)),
         );
         setServer(started);
         setResult({
@@ -352,9 +370,11 @@ function Workspace({
         setPanel("preview");
         return;
       }
-      const js = sources
-        ? await pack(language, entry, sources)
-        : await (session.compile?.(code) ?? code);
+      const js =
+        esm?.code ??
+        (sources
+          ? await pack(language, entry, sources)
+          : await (session.compile?.(code) ?? code));
       const snapshot = await execute(id, js, source);
       if (snapshot.engine) setEngine(snapshot.engine);
       setResult(snapshot);
@@ -457,6 +477,7 @@ function Workspace({
           )}
           {!files.length && (
             <TemplateSelect
+              language={language}
               disabled={!synced || running}
               onChange={(id) => promptTemplate(id)}
             />
@@ -559,6 +580,7 @@ function Workspace({
           </h2>
           {!files.length && (
             <TemplateSelect
+              language={language}
               value={template}
               onChange={setTemplate}
               serverOnly={modeSwitch}

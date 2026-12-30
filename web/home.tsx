@@ -1,3 +1,4 @@
+import { available } from "../shared/esm-starters.ts";
 import { projects, type ProjectId } from "../shared/projects.ts";
 import { TemplateSelect } from "./template-select.tsx";
 import {
@@ -21,9 +22,13 @@ export function Home() {
   const [join, setJoin] = useState(false);
   const [language, choose] = useState<Language>("javascript");
   const [multi, setMulti] = useState(false);
-  const [project, setProject] = useState<ProjectId>("basic");
+  const [selectedProject, setProject] = useState<ProjectId>("basic");
   const [choice, setChoice] = useState<Template>();
-  const template = choice ?? defaultTemplate(language);
+  const project = available(selectedProject, language)
+    ? selectedProject
+    : "basic";
+  const template =
+    choice && available(choice, language) ? choice : defaultTemplate(language);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function open(e: FormEvent<HTMLFormElement>) {
@@ -134,12 +139,17 @@ export function Home() {
                   <span>Template</span>
                   {multi ? (
                     <TemplateSelect
+                      language={language}
                       multi
                       value={project}
                       onChange={setProject}
                     />
                   ) : (
-                    <TemplateSelect value={template} onChange={setChoice} />
+                    <TemplateSelect
+                      language={language}
+                      value={template}
+                      onChange={setChoice}
+                    />
                   )}
                 </div>
                 <label className="check-row multi-choice">

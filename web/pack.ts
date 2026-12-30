@@ -1,3 +1,4 @@
+import { supportsEsm } from "../shared/esm-starters.ts";
 import type { Language } from "../shared/languages.ts";
 import type { Sources } from "./project.ts";
 
@@ -146,4 +147,26 @@ eval(${literal(code)},TOPLEVEL_BINDING,"/main.rb")`;
   };
 }
 ${code}`;
+}
+
+// Keep the Wasm bundler off the ordinary script path.
+export function esmMode(
+  language: Language,
+  entry: string,
+  files: Sources,
+  server: boolean,
+) {
+  if (!supportsEsm(language)) return;
+  if (!server && /^\s*\/\/\s*@preview\b/.test(files[entry])) return "browser";
+  if (
+    !server &&
+    Object.keys(files).length === 1 &&
+    /(?:^|[;\n])\s*(?:import|export)\b/.test(files[entry])
+  )
+    return "script";
+  for (const [path, text] of Object.entries(files)) {
+    if (!/\.[jt]sx?$|\.mjs$/.test(path)) continue;
+    if (/\b(?:from\s*|import\s*\(?\s*)["'](?!\.|\/|node:|http["'])/.test(text))
+      return server ? "server" : "script";
+  }
 }

@@ -23,6 +23,8 @@ Check **Multiple files** before creating a room to choose a project in any suppo
 | Leaderboard | Change a player's scores and press **Run**. The entry file loads the data and a ranking module to print the standings. |
 | Live poll | Press **Serve**, vote for tea or coffee and share the server URL. The request handler keeps the votes in memory and a separate view renders the results. Votes reset when the server restarts. |
 
+JavaScript and TypeScript also offer **React counter** and **Hono server** in both file modes. In multiple-file rooms, the component or HTML view lives in its own file.
+
 ## Local development
 
 Use Node.js 24 or newer and pnpm 12. The workspace installs the web app and all five runtime Workers together.
@@ -66,7 +68,24 @@ Use **New file** in Explorer and enter a path such as `lib/math.ts`. Folders app
 | `main.pl` | `use MathHelper` with `MathHelper.pm` |
 | `main.php` | `require __DIR__ . "/lib/math.php"` |
 
-Projects are packaged in the browser for one sandbox execution. The 64 KiB runtime limit includes wrappers and dependencies. These are local module loaders, with no package installation or general disk access. In JS and TS projects, Sucrase transforms local modules, JSON imports return parsed values and other assets import as text. TypeScript 7 still checks TS sources in the editor. Python, Ruby and Perl support module imports in memory. PHP files run in a fresh temporary directory, including mixed PHP/HTML templates.
+Projects are packaged in the browser for one sandbox execution. The 64 KiB runtime limit includes wrappers and dependencies. There is no package installation or general disk access. For local JS and TS projects, Sucrase transforms local modules, JSON imports return parsed values and other assets import as text. TypeScript 7 still checks TS sources in the editor. Python, Ruby and Perl support module imports in memory. PHP files run in a fresh temporary directory, including mixed PHP/HTML templates.
+
+## ES modules via esm.sh
+
+In a JavaScript or TypeScript room, import a package by URL or name. For example, run this script and open Preview.
+
+```js
+import dayjs from "https://esm.sh/dayjs@1.11.13";
+console.log("<p>" + dayjs("2025-01-02").format("YYYY/MM/DD") + "</p>");
+```
+
+- **Script** runs the bundle in the sandbox. Bare specifiers such as `"dayjs@1.11.13"` and `"npm:dayjs@1.11.13"` resolve through esm.sh. Use literal imports and pin versions for reproducible examples.
+- **Browser** runs the bundle in an isolated Preview when the entry starts with `// @preview` or a room module imports `react-dom`. Mount your UI on `document.getElementById("root")`. The React starter uses JSX in JavaScript and `createElement` in TypeScript. Browser state resets on Run.
+- **HTTP server** runs a bundled fetch handler. Choose Hono server, press Serve and follow **View JSON**. Reload the home route to increment the counter. The 64 KiB program limit applies to sandbox scripts and servers, including bundled dependencies.
+
+Run or Serve downloads the requested modules from esm.sh in your browser. Review shared code and imports first. The CDN receives module URLs and your IP address. Requests omit credentials and referrers, reject redirects and allow only HTTPS on esm.sh. Each build allows 64 remote modules, 2 MiB per module and 4 MiB total. esbuild runs in a worker and bundles the code before execution. The Preview network policy still applies, including to scripts in printed HTML.
+
+To verify the live CDN examples with the local app running, use `node --test tests/esm-live.mjs`. The regular suite uses local responses for module requests.
 
 ## Short-lived HTTP servers
 
@@ -145,8 +164,8 @@ Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worke
 - Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Press Tab or Enter to accept the selected suggestion. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
 - Add a `// ^?` comment on the next line and align `^` with the identifier above to show its inferred type inline. Click the type to see the full signature, local interface declaration and documentation when available.
 - Open Problems next to Output to see TypeScript diagnostics. Select a row to jump to the affected code. Type errors allow execution. Syntax errors prevent it.
-- Single-file script mode uses a single script with strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. ES module imports and exports, npm dependencies, browser APIs and TSX are unavailable.
-- Yjs shares the original TypeScript. Run compiles the current snapshot and submits JavaScript to the existing SpiderMonkey sandbox. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
+- The editor uses strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. The React and Hono starters include limited local declarations for the APIs shown. The editor does not download npm type declarations or the full DOM library. Other imports may run with type diagnostics.
+- Yjs shares the original TypeScript. Run compiles the current snapshot for the SpiderMonkey sandbox or the browser Preview. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
 
 Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same version. The build packages the compressed compiler, type declarations and notices in `dist/typescript/`. The official Wasm API is experimental.
 
