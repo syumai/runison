@@ -31,13 +31,56 @@ pnpm test
 - Use Ctrl/Cmd+F for find and replace, Alt+Z for word wrap, or click the line number in the status bar to jump to a line. The minimap is hidden by default. Use the map button to show it on screens at least 900px wide. Wrap and minimap preferences are stored locally.
 - Shift+Enter or Ctrl/Cmd+Enter runs code. Ctrl/Cmd+Shift+C copies the last code and output together. Output opens automatically on each run. Click Output to collapse it or drag the divider to resize it.
 
+## Multiple files
+
+Select **Multiple files** when creating a room, or enable it later in **Room settings**. The setting, paths and file contents are shared. Your open tabs and selection are local. Turn it off to work on the original main file alone. The extra files come back when you turn it on again.
+
+Use **New file** in Explorer and enter a path such as `lib/math.ts`. Folders appear automatically. Rename also moves a file. Renaming does not rewrite imports. Deleting a file removes it for everyone. The main file has a fixed name and runs regardless of which tab is selected.
+
+| Entry | Example dependency |
+| --- | --- |
+| `main.js`, `main.ts` | `import { double } from "./lib/math"` |
+| `main.py` | `from lib.math import double` |
+| `main.rb` | `require_relative "lib/math"` |
+| `main.pl` | `use MathHelper` with `MathHelper.pm` |
+| `main.php` | `require __DIR__ . "/lib/math.php"` |
+
+Projects are packaged in the browser for one sandbox execution. The 64 KiB runtime limit includes wrappers and dependencies. These are local module loaders, with no package installation or general disk access. In JS and TS projects, Sucrase transforms local modules, JSON imports return parsed values and other assets import as text. TypeScript 7 still checks TS sources in the editor. Python, Ruby and Perl support module imports in memory. PHP files run in a fresh temporary directory, including mixed PHP/HTML templates.
+
+## Short-lived HTTP servers
+
+In JavaScript or TypeScript, open the arrow beside **Run**, choose **HTTP server**, then **Serve**. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
+
+```ts
+let visits = 0;
+export default {
+  fetch(request: Request) {
+    return Response.json({ path: new URL(request.url).pathname, visits: ++visits });
+  }
+};
+```
+
+Or use the Node-style adapter in JavaScript or TypeScript.
+
+```js
+import { createServer } from "node:http";
+let visits = 0;
+createServer((req, res) => {
+  res.end("Visit " + ++visits);
+}).listen(process.env.PORT);
+```
+
+Each launch opens a fresh sandbox-workers JavaScript code context. The gateway delivers HTTP requests to it as serialized interpreter turns. `PORT` is a virtual port (8080). There is no raw TCP listener. The adapters support basic fetch handlers, text and JSON bodies, status codes and a subset of headers and Node HTTP methods. Streams, WebSockets, external networking and complete Node or WinterTC compatibility are outside this implementation. The gateway strips the session prefix from the request path. Use relative URLs for resources. Cookies are not forwarded.
+
+The server expires after five minutes or can be stopped earlier. Starting another run in the same editor stops the previous server. Closing the tab leaves the URL available until expiry. An alarm removes the interpreter and session metadata. Each server accepts 100 requests including the preview. Production creation is limited to six starts per IP and 60 overall per minute. These limits reduce usage and do not guarantee a zero Cloudflare bill.
+
 ## HTML previews
 
 Run a program that prints HTML to see an interactive Preview in any language. Start the output with a tag or a doctype. Use Output to inspect the source. Errors and plain text open in Output. The preview runs inline JavaScript automatically, so review shared code before running it. It uses a sandboxed iframe without same-origin access, with a content policy that blocks external scripts, styles, images and fetch requests. Use inline styles and scripts or data URLs for images.
 
 On wide screens, dock the preview to the right or below the editor. Drag the divider to resize it. Maximize the preview to use the entire workspace. Narrow screens default to a stacked layout. Preview state is local to each browser and resets on each run.
 
-PHP rooms run one script per execution using the experimental sandbox-workers PHP runtime. Use `echo` or a heredoc to emit HTML. The runtime does not support mixed HTML/PHP templates, Composer packages or persistent server state.
+Single-file PHP rooms run one script per execution using the experimental sandbox-workers PHP runtime. Use `echo` or a heredoc to emit HTML. Switch to multiple files for mixed HTML/PHP templates. Composer packages and persistent PHP state are unavailable.
 
 ## TypeScript rooms
 
@@ -46,12 +89,14 @@ Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worke
 - Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Press Tab or Enter to accept the selected suggestion. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
 - Add a `// ^?` comment on the next line and align `^` with the identifier above to show its inferred type inline. Click the type to see the full signature, local interface declaration and documentation when available.
 - Open Problems next to Output to see TypeScript diagnostics. Select a row to jump to the affected code. Type errors allow execution. Syntax errors prevent it.
-- Each room contains a single script with strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. ES module imports and exports, npm dependencies, browser APIs and TSX are unavailable.
+- Single-file script mode uses a single script with strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. ES module imports and exports, npm dependencies, browser APIs and TSX are unavailable.
 - Yjs shares the original TypeScript. Run compiles the current snapshot and submits JavaScript to the existing SpiderMonkey sandbox. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
 
 Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same version. The build packages the compressed compiler, type declarations and notices in `dist/typescript/`. The official Wasm API is experimental.
 
 ## Deployment
+
+Deploy the JavaScript runtime with its SQLite Interpreter binding before the gateway. The gateway also needs the HttpSession SQLite class and the separate runison-preview.syumai.app domain. Keep the preview origin separate from both editor domains. For a custom domain update both deploy/cloudflare.config.ts and src/hosting.ts.
 
 Use a Cloudflare account with Workers Paid and configure the gateway domains in deploy/cloudflare.config.ts for your account. The [private runtime Workers](sandbox/README.md) must exist before deploying the gateway.
 

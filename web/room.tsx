@@ -1,3 +1,13 @@
+import {
+  RunMode,
+  ServerBar,
+  launch,
+  shutdown,
+  type Server,
+} from "./hosting.tsx";
+import { FileBar, RoomSettings } from "./files.tsx";
+import { main, type SourceFile } from "./project.ts";
+import { pack } from "./pack.ts";
 import { useEffect, useRef, useState } from "react";
 import {
   CircleX,
@@ -125,6 +135,9 @@ function Workspace({
 }) {
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<ReturnType<typeof connect> | null>(null);
+  const [files, setFiles] = useState<SourceFile[]>([]);
+  const [current, select] = useState(main);
+  const active = files.find((f) => f.id === current) ?? files[0];
   const [searchOpen, setSearchOpen] = useState(false);
   const [mode, setMode] = useState("Normal");
   const [position, setPosition] = useState("Ln 1, Col 1");
@@ -172,6 +185,32 @@ function Workspace({
     if (!problems.length)
       setPanel((current) => (current === "closed" ? "auto" : current));
   }, [problems.length]);
+  const [http, setHttp] = useState(false);
+  const [server, setServer] = useState<Server>();
+  const [reload, refresh] = useState(0);
+  function clearServer() {
+    setServer(undefined);
+    maximize(false);
+    setPanel("output");
+    setResult(
+      (prev) => prev && { ...prev, output: "Server stopped", failed: false },
+    );
+  }
+  async function stopServer() {
+    if (server) await shutdown(server);
+    clearServer();
+  }
+  useEffect(() => {
+    if (!server) return;
+    const timer = setTimeout(
+      clearServer,
+      Math.max(0, server.expiresAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [server]);
+  useEffect(() => {
+    editor.current?.serverMode(http);
+  }, [http, synced]);
   const [running, setRunning] = useState(false);
   const canRun = synced && !running && (!ts || compiler === "ready");
   const [result, setResult] = useState<Snapshot>();
@@ -190,6 +229,7 @@ function Workspace({
       setSearchOpen,
       setCompiler,
       setProblems,
+      setFiles,
     );
     editor.current = session;
     return () => {
@@ -197,10 +237,13 @@ function Workspace({
       clearTimeout(timer.current);
     };
   }, [id, language]);
-  useEffect(
-    () => editor.current?.configure(prefs, dark),
-    [prefs, dark, id, language],
-  );
+  useEffect(() => {
+    const session = editor.current;
+    if (!session) return;
+    if (!active || active.id !== current) select(main);
+    session.open(active ?? session.files.entry);
+    session.configure(prefs, dark);
+  }, [active, current, prefs, dark, id, language]);
   useEffect(() => {
     localStorage.runisonWrap = String(wrap);
     const desktop = matchMedia("(min-width: 900px)");
@@ -208,15 +251,42 @@ function Workspace({
     layout();
     desktop.addEventListener("change", layout);
     return () => desktop.removeEventListener("change", layout);
-  }, [map, wrap, id, language]);
+  }, [map, wrap, id, language, active]);
   async function run() {
     if (!canRun || !editor.current) return;
     const code = editor.current.read();
     if (!preview) setPanel("output");
     setRunning(true);
     try {
-      const js = await (editor.current.compile?.(code) ?? code);
-      const snapshot = await execute(id, js, code);
+      const session = editor.current;
+      if (server) {
+        await shutdown(server);
+        setServer(undefined);
+      }
+      const entry = session.files.entry.path;
+      const sources = files.length ? session.files.sources() : undefined;
+      const source = sources
+        ? Object.entries(sources)
+            .map(([name, text]) => "===== " + name + " =====\n" + text)
+            .join("\n\n")
+        : code;
+      if (http) {
+        const started = await launch(
+          await pack(language, entry, sources ?? { [entry]: code }, true),
+        );
+        setServer(started);
+        setResult({
+          code: source,
+          output: "Listening on PORT 8080\n" + started.url,
+          failed: false,
+        });
+        setPanel("preview");
+        return;
+      }
+      const js = sources
+        ? await pack(language, entry, sources)
+        : await (session.compile?.(code) ?? code);
+      const snapshot = await execute(id, js, source);
       if (snapshot.engine) setEngine(snapshot.engine);
       setResult(snapshot);
       const showPreview =
@@ -325,6 +395,11 @@ function Workspace({
         </div>
         <div className="actions">
           <div className="editor-tools">
+            <RoomSettings
+              project={editor.current?.files}
+              enabled={files.length > 0}
+              ready={synced}
+            />
             <button
               aria-label="Find and replace"
               title="Find and replace (Ctrl / ⌘ F)"
@@ -375,18 +450,55 @@ function Workspace({
               </>
             )}
           </button>
-          <button className="primary" onClick={run} disabled={!canRun}>
-            <Play fill="currentColor" />
-            {running ? "Running…" : "Run"}
-            <kbd>⇧ ↵</kbd>
-          </button>
+          <div className="run-buttons">
+            <button
+              title={
+                http
+                  ? "Start HTTP server"
+                  : files.length
+                    ? "Run " + files[0].path
+                    : "Run"
+              }
+              className="primary"
+              onClick={run}
+              disabled={!canRun}
+            >
+              <Play fill="currentColor" />
+              {running ? "Running…" : http ? "Serve" : "Run"}
+              <kbd>⇧ ↵</kbd>
+            </button>
+            {(language === "javascript" || ts) && (
+              <RunMode server={http} onChange={setHttp} />
+            )}
+          </div>
         </div>
       </div>
+      {server && (
+        <ServerBar
+          key={server.id}
+          server={server}
+          stop={stopServer}
+          refresh={() => {
+            refresh((n) => n + 1);
+            setPanel("preview");
+          }}
+        />
+      )}
       <section
         className="panel"
         data-layout={side ? "right" : preview && maximized ? "full" : "bottom"}
       >
-        <div className="editor" ref={host} />
+        <div className="code-area">
+          {active && editor.current && (
+            <FileBar
+              files={files}
+              project={editor.current.files}
+              active={active}
+              select={select}
+            />
+          )}
+          <div className="editor" ref={host} />
+        </div>
         {expanded && !maximized && (
           <div
             className="grip"
@@ -452,7 +564,7 @@ function Workspace({
               <Terminal />
               Output
             </button>
-            {result?.html && (
+            {(result?.html || server) && (
               <button
                 className="toggle preview-toggle"
                 aria-expanded={preview}
@@ -564,6 +676,17 @@ function Workspace({
                 ))
               )}
             </div>
+          )}
+          {server && !running && (
+            <iframe
+              id="preview"
+              key={reload}
+              title="Server preview"
+              hidden={!preview}
+              sandbox="allow-scripts allow-forms"
+              src={server.url}
+              referrerPolicy="no-referrer"
+            />
           )}
           {result?.html && !running && (
             <Preview html={result.html} visible={preview} />

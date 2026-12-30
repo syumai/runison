@@ -210,8 +210,9 @@ legend,
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 10px;
-  margin: 15px 0 26px;
+  margin: 15px 0 10px;
 }
+.multi-choice { margin-bottom: 14px; font-size: 13px; }
 .choices label {
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
@@ -346,7 +347,7 @@ legend,
   }
   .choices {
     gap: 10px;
-    margin: 12px 0 20px;
+    margin: 12px 0 8px;
   }
   .choices label {
     padding: 0 2px;

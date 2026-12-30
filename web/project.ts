@@ -1,0 +1,98 @@
+import { Doc } from "yjs";
+import type { Language } from "../shared/languages.ts";
+
+export const extensions = {
+  javascript: "js",
+  typescript: "ts",
+  python: "py",
+  ruby: "rb",
+  php: "php",
+  perl: "pl",
+};
+export type SourceFile = { id: string; path: string };
+export type Sources = Record<string, string>;
+export const main = "codemirror";
+export function checkPath(path: string, others: SourceFile[]) {
+  if (
+    !path ||
+    path.length > 180 ||
+    path
+      .split("/")
+      .some(
+        (part) =>
+          !part.trim() ||
+          part === "." ||
+          part === ".." ||
+          part.trim() !== part ||
+          /[\\:*?"<>|\x00-\x1f]/.test(part),
+      )
+  )
+    return "Enter a relative path, such as lib/helpers.js.";
+  if (
+    others.some(
+      (f) =>
+        f.path === path ||
+        f.path.startsWith(path + "/") ||
+        path.startsWith(f.path + "/"),
+    )
+  )
+    return "That path is already in use.";
+}
+export function project(
+  doc: Doc,
+  language: Language,
+  notify: (files: SourceFile[]) => void,
+) {
+  const settings = doc.getMap<boolean>("settings");
+  const names = doc.getMap<string>("paths");
+  const entry = { id: main, path: "main." + extensions[language] };
+  function files() {
+    const list = [entry];
+    for (const [id, path] of names)
+      if (id.startsWith("file:") && typeof path === "string")
+        list.push({ id, path });
+    return list;
+  }
+  const refresh = () => notify(settings.get("multi") ? files() : []);
+  names.observe(refresh);
+  settings.observe(refresh);
+  function sources() {
+    const list = files();
+    const result: Sources = Object.create(null);
+    for (const { id, path } of list) {
+      if (checkPath(path, []) || Object.hasOwn(result, path))
+        throw new Error(
+          "Conflicting file path: " +
+            path +
+            ". Rename the file before running.",
+        );
+      result[path] = doc.getText(id).toString();
+    }
+    return result;
+  }
+  return {
+    sources,
+    entry,
+    files,
+    enabled: () => !!settings.get("multi"),
+    toggle: (enabled: boolean) => settings.set("multi", enabled),
+    save(path: string, id: string = "file:" + crypto.randomUUID()) {
+      const error = checkPath(
+        path,
+        files().filter((f) => f.id !== id),
+      );
+      if (error) throw new Error(error);
+      names.set(id, path);
+      return id;
+    },
+    remove(id: string) {
+      if (!names.has(id)) return;
+      doc.transact(() => {
+        names.delete(id);
+        const text = doc.getText(id);
+        text.delete(0, text.length);
+      });
+    },
+  };
+}
+export type Project = ReturnType<typeof project>;

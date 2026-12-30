@@ -1,0 +1,149 @@
+import type { Language } from "../shared/languages.ts";
+import type { Sources } from "./project.ts";
+
+// Construct a fresh module environment inside the existing stateless sandbox.
+// No user program or module is evaluated in the editor.
+const literal = (s: string) =>
+  "'" + s.replaceAll("\\", "\\\\").replaceAll("'", "\\'") + "'";
+export async function pack(
+  language: Language,
+  entry: string,
+  files: Sources,
+  server = false,
+) {
+  const code = files[entry];
+  const rest = Object.entries(files).filter(([path]) => path !== entry);
+  if (!rest.length && !["php", "javascript", "typescript"].includes(language))
+    return code;
+  if (language === "javascript" || language === "typescript") {
+    const { transform } = await import("sucrase");
+    const adapter = server ? (await import("./guest-http.js?raw")).default : "";
+    const modules = Object.entries(files)
+      .filter(([path]) => !path.endsWith(".d.ts"))
+      .map(([path, text]) => {
+        let body: string;
+        try {
+          body = !/\.(js|ts|mjs|json)$/.test(path)
+            ? "module.exports=" + JSON.stringify(text) + ";"
+            : path.endsWith(".json")
+              ? "module.exports=JSON.parse(" + JSON.stringify(text) + ");"
+              : transform(text, {
+                  transforms: path.endsWith(".ts")
+                    ? ["typescript", "imports"]
+                    : ["imports"],
+                  filePath: path,
+                  disableESTransforms: true,
+                }).code;
+        } catch (e) {
+          throw new Error(path + ": " + String(e));
+        }
+        return (
+          "[" +
+          JSON.stringify(path) +
+          "]:" +
+          (path === entry ? "async " : "") +
+          "function(module,exports,require){\n" +
+          body +
+          "\n}"
+        );
+      });
+    return `await (async()=>{
+${adapter}
+const modules={${modules.join(",\n")}},cache=Object.create(null);
+function load(name,from=""){
+  ${server ? 'if(name==="node:http"||name==="http")return http;' : ""}
+  const parts=from.split("/").slice(0,-1);
+  for(const p of name.split("/")){
+    if(p==="..")parts.pop();else if(p!=="."&&p)parts.push(p);
+  }
+  const base=parts.join("/");
+  const path=["",".js",".ts",".mjs",".json","/index.js","/index.ts"].map(s=>base+s).find(p=>Object.hasOwn(modules,p));
+  if(!path && base.endsWith(".js") && Object.hasOwn(modules,base.slice(0,-3)+".ts"))return load("./"+base.slice(0,-3)+".ts");
+  if(!path)throw new Error("Cannot find module "+name+" from "+from);
+  if(cache[path])return cache[path].exports;
+  const m=cache[path]={exports:{}};
+  const result=modules[path](m,m.exports,id=>load(id,path));
+  return result || m.exports;
+}
+await load(${JSON.stringify(entry)});
+${server ? "register(cache[" + JSON.stringify(entry) + "].exports);" : ""}
+})()`;
+  }
+  if (language === "php") {
+    // The PHP interpreter provides a private writable /tmp on every run.
+    const writes = Object.entries(files).map(([path, text]) => {
+      const body =
+        path.endsWith(".php") &&
+        !/<\?(php\b|=)/i.test(text) &&
+        !text.trimStart().startsWith("<")
+          ? "<?php " + text
+          : text;
+      return `file_put_contents(${literal(path)},${literal(body)});`;
+    });
+    const dirs = new Set(
+      Object.keys(files)
+        .filter((p) => p.includes("/"))
+        .map((p) => p.slice(0, p.lastIndexOf("/"))),
+    );
+    return [
+      "chdir('/tmp');",
+      ...[...dirs].map(
+        (d) =>
+          "if(!is_dir(" +
+          literal(d) +
+          ")) mkdir(" +
+          literal(d) +
+          ",0777,true);",
+      ),
+      ...writes,
+      "require 'main.php'; null;",
+    ].join("\n");
+  }
+  if (language === "python") {
+    return `import sys, importlib.util
+class _RoomModules:
+    sources = ${JSON.stringify(Object.fromEntries(rest))}
+    def find_spec(self, fullname, path=None, target=None):
+        name = fullname.replace(".", "/")
+        if name+".py" in self.sources:
+            return importlib.util.spec_from_loader(fullname,self,is_package=False)
+        if any(p.startswith(name+"/") for p in self.sources):
+            return importlib.util.spec_from_loader(fullname,self,is_package=True)
+    def create_module(self, spec): return None
+    def exec_module(self, module):
+        name = module.__name__.replace(".", "/")
+        module.__file__ = name+("/__init__.py" if hasattr(module,"__path__") else ".py")
+        exec(compile(self.sources.get(module.__file__,""),module.__file__,"exec"),module.__dict__)
+sys.meta_path.insert(0,_RoomModules())
+exec(compile(${JSON.stringify(code)},"main.py","exec"),globals())`;
+  }
+  if (language === "ruby") {
+    return `module Kernel
+  ROOM_FILES = {${rest.map(([p, s]) => literal(p) + "=>" + literal(s)).join(",")}}
+  alias original_require require
+  def require(path)
+    key = path.delete_prefix("./")
+    key += ".rb" unless key.end_with?(".rb")
+    return original_require(path) unless ROOM_FILES.key?(key)
+    return false if $LOADED_FEATURES.include?(key)
+    $LOADED_FEATURES << key
+    eval(ROOM_FILES[key], TOPLEVEL_BINDING, "/"+key)
+    true
+  end
+  def require_relative(path)
+    dir = File.dirname(caller_locations(1,1).first.path)
+    require File.expand_path(path,dir).delete_prefix("/")
+  end
+end
+eval(${literal(code)},TOPLEVEL_BINDING,"/main.rb")`;
+  }
+  return `BEGIN {
+  my %files = (${rest.map(([p, s]) => literal(p) + "=>" + literal(s)).join(",")});
+  unshift @INC, sub {
+    my $name = $_[1];
+    return unless exists $files{$name};
+    return \\$files{$name};
+  };
+}
+${code}`;
+}

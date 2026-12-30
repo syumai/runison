@@ -8,7 +8,11 @@ export default defineConfig({
     entrypoint: "../src/worker.ts",
     workersDev: false,
     previewUrls: false,
-    domains: ["jssync.syumai.dev", "runison.syumai.app"],
+    domains: [
+      "jssync.syumai.dev",
+      "runison.syumai.app",
+      "runison-preview.syumai.app",
+    ],
     env: {
       ENVIRONMENT: bindings.text("production"),
       JAVASCRIPT: bindings.worker({
@@ -26,7 +30,14 @@ export default defineConfig({
       PHP: bindings.worker({
         worker: "runison-sandbox-php",
       }),
-      ROOMS: bindings.durableObject({ worker: "jssync", exportName: "RunisonRoom" }),
+      SERVERS: bindings.durableObject({
+        worker: "jssync",
+        exportName: "HttpSession",
+      }),
+      ROOMS: bindings.durableObject({
+        worker: "jssync",
+        exportName: "RunisonRoom",
+      }),
       ROOM_IDS: bindings.durableObject({
         worker: "jssync",
         exportName: "JSSyncDurableObject",
@@ -34,6 +45,7 @@ export default defineConfig({
       ASSETS: bindings.assets(),
     },
     exports: {
+      HttpSession: exports.durableObject({ storage: "sqlite" }),
       RunisonRoom: exports.durableObject({ storage: "sqlite" }),
       JSSyncDurableObject: exports.durableObject({
         storage: "legacy-kv",

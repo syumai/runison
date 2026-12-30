@@ -1,0 +1,168 @@
+.code-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  position: relative;
+  overflow: hidden;
+}
+.code-area > .editor {
+  grid-area: 2/2;
+}
+[data-layout="full"] .code-area {
+  display: none;
+}
+.file-tree,
+.file-bar,
+.tree-top,
+.file-tab,
+.file-row,
+.file-tabs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.file-tree,
+.file-bar {
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+}
+.file-tree {
+  grid-area: 1/1/3/2;
+  width: clamp(168px, 18vw, 245px);
+  align-items: stretch;
+  flex-direction: column;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.tree-top {
+  height: 35px;
+  flex: none;
+  padding: 0 6px 0 14px;
+  margin-bottom: 4px;
+}
+.tree-top strong {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  margin-right: auto;
+}
+.file-bar {
+  grid-area: 1/2;
+  box-shadow: inset 0 -1px var(--line);
+  height: 35px;
+}
+.file-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+  height: 100%;
+  flex: 1;
+}
+.file-tab {
+  flex: none;
+  height: 100%;
+  padding: 0 6px 0 12px;
+  gap: 4px;
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+.file-tab[data-current="true"] {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 2px var(--primary);
+}
+.file-row {
+  height: 28px;
+  flex: none;
+  padding-right: 5px;
+}
+.file-row:hover,
+.file-tree button:hover,
+.file-bar button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.file-row[data-current="true"] {
+  color: var(--ink);
+  background: var(--active-line);
+}
+.file-tree button,
+.file-bar button {
+  font: inherit;
+  gap: 7px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.file-bar > button {
+  width: 34px;
+  height: 100%;
+  flex: none;
+}
+.file-row > button:first-child,
+.file-tab > button:first-child {
+  justify-content: start;
+  height: 100%;
+  background: none;
+  flex: 1;
+}
+.file-row span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.file-tree svg.lucide,
+.file-bar svg.lucide,
+.file-row img.logo,
+.file-tab img.logo {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 2px;
+}
+.file-row > button:not(:first-child),
+.file-tab > button + button {
+  flex: none;
+}
+@media (hover: hover) {
+  .file-row:not(:hover, :focus-within) > button:not(:first-child) {
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    padding: 0;
+  }
+  .file-tab[data-current="false"]:not(:hover, :focus-within) > button + button {
+    opacity: 0;
+  }
+}
+@media (max-width: 700px) {
+  .file-tree {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 6;
+    width: min(275px, 85vw);
+    box-shadow: 6px 0 16px #12152618;
+  }
+  .file-row {
+    height: 36px;
+  }
+  .editor-tools button {
+    width: 22px;
+  }
+  .editor-tools {
+    gap: 0;
+  }
+}
+.ide .editor-tools .save-room {
+  width: 100%;
+  color: white;
+  background: var(--primary);
+  height: 40px;
+  border-radius: 8px;
+}

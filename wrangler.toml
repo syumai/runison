@@ -14,7 +14,7 @@ routes = [
 
 # Deployment configuration
 [vars]
-ENVIRONMENT = "production"
+ENVIRONMENT = "development"
 
 # Static assets configuration
 [assets]
@@ -25,7 +25,8 @@ binding = "ASSETS"
 [durable_objects]
 bindings = [
   { name = "ROOM_IDS", class_name = "JSSyncDurableObject" },
-  { name = "ROOMS", class_name = "RunisonRoom" }
+  { name = "ROOMS", class_name = "RunisonRoom" },
+  { name = "SERVERS", class_name = "HttpSession" }
 ]
 
 # Durable Objects migrations
@@ -62,3 +63,8 @@ service = "runison-sandbox-php"
 [build]
 command = "pnpm run build"
 watch_dir = ["src", "web", "public", "shared", "index.html"]
+
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["HttpSession"]

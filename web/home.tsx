@@ -40,7 +40,10 @@ export function Home() {
       const res = await fetch("/api/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language }),
+        body: JSON.stringify({
+          language,
+          multi: new FormData(e.currentTarget).has("multi"),
+        }),
       });
       if (!res.ok) throw new Error();
       location.assign("/rooms/" + (await res.json()).id);
@@ -114,6 +117,10 @@ export function Home() {
                   </label>
                 ))}
               </div>
+              <label className="check-row multi-choice">
+                <input type="checkbox" name="multi" />
+                Multiple files
+              </label>
             </fieldset>
           )}
           {error && (

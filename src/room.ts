@@ -3,6 +3,8 @@ import * as Y from "yjs";
 import { languages, isLanguage, type Language } from "../shared/languages.ts";
 
 export type Env = Record<(typeof languages)[Language]["binding"], Fetcher> & {
+  SERVERS: DurableObjectNamespace<import("./http-session.ts").HttpSession>;
+  ENVIRONMENT: string;
   ROOM_IDS: DurableObjectNamespace;
   ROOMS: DurableObjectNamespace;
   ASSETS: Fetcher;
@@ -29,9 +31,10 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
     this.language = await this.state.storage.get<Language>("language");
   }
 
-  protected async initialize(language: Language) {
+  protected async initialize(language: Language, multi: boolean) {
     const seed = new Y.Doc();
     seed.getText("codemirror").insert(0, languages[language].sample);
+    if (multi) seed.getMap("settings").set("multi", true);
     await this.updateYDoc(Y.encodeStateAsUpdate(seed));
     await this.state.storage.put("language", language);
     this.language = language;
@@ -41,16 +44,21 @@ export class RunisonRoom extends YDurableObjects<{ Bindings: Env }> {
     const url = new URL(request.url);
     const creating = request.method === "POST";
     const choice = url.searchParams.get("language");
-    if (creating && !isLanguage(choice)) return new Response(null, { status: 400 });
+    if (creating && !isLanguage(choice))
+      return new Response(null, { status: 400 });
     if (!this.language) {
       await this.state.blockConcurrencyWhile(async () => {
         if (!this.language) {
-          await this.initialize(creating && isLanguage(choice) ? choice : "javascript");
+          await this.initialize(
+            creating && isLanguage(choice) ? choice : "javascript",
+            creating && url.searchParams.get("multi") === "1",
+          );
         }
       });
     }
     if (url.pathname === "/metadata") {
-      if (creating && choice !== this.language) return new Response(null, { status: 409 });
+      if (creating && choice !== this.language)
+        return new Response(null, { status: 409 });
       return Response.json({ language: this.language });
     }
     return super.fetch(request);

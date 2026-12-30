@@ -1,3 +1,5 @@
+import { hosting } from "./hosting.ts";
+export { HttpSession } from "./http-session.ts";
 import { Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import {
@@ -11,6 +13,7 @@ import { languages, isLanguage, validRoomId } from "../shared/languages.ts";
 import type { RunResponse } from "../shared/run-types.ts";
 
 const app = new Hono<{ Bindings: Env }>();
+hosting(app);
 
 app.get("/rooms/:id", (c) => {
   if (!validRoomId(c.req.param("id"))) return c.text("Invalid room ID", 400);
@@ -18,12 +21,16 @@ app.get("/rooms/:id", (c) => {
 });
 
 app.post("/api/rooms", async (c) => {
-  const body = await c.req.json<{ language?: unknown }>().catch(() => null);
+  const body = await c.req
+    .json<{ language?: unknown; multi?: unknown }>()
+    .catch(() => null);
   if (!isLanguage(body?.language))
     return c.json({ error: "Choose a supported language." }, 400);
   const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const response = await room(c.env, id).fetch(
-    "https://room/metadata?language=" + body.language,
+    "https://room/metadata?language=" +
+      body.language +
+      (body.multi === true ? "&multi=1" : ""),
     { method: "POST" },
   );
   if (!response.ok) return c.json({ error: "Unable to create room." }, 503);

@@ -49,6 +49,7 @@ type Results = {
   emit: string;
 };
 
+export const projectChanged = StateEffect.define<void>();
 const showHint = StateEffect.define<Tooltip | null>();
 const hint = StateField.define<Tooltip | null>({
   create: () => null,
@@ -76,6 +77,7 @@ function info(pos: number, text: string, end?: number): Tooltip {
 export function typescript(
   onState: (state: CompilerState) => void,
   onProblems: (problems: Problem[]) => void,
+  project: () => Request["project"],
 ) {
   const worker = new Worker(new URL("./compiler.worker.ts", import.meta.url), {
     type: "module",
@@ -124,12 +126,20 @@ export function typescript(
   ): Promise<Results[K]> {
     return new Promise((resolve, reject) => {
       if (closed) return reject(new Error("TypeScript unavailable"));
+      const current = project();
       const id = ++serial;
       pending.set(id, {
         resolve: (value) => resolve(value as Results[K]),
         reject,
       });
-      worker.postMessage({ id, action, code, pos, queries } satisfies Request);
+      worker.postMessage({
+        id,
+        action,
+        code,
+        pos,
+        queries,
+        project: current,
+      } satisfies Request);
     });
   }
 
@@ -222,6 +232,7 @@ export function typescript(
           ).catch(() => null);
           if (
             !result ||
+            !view.dom.isConnected ||
             closed ||
             view.state.doc !== doc ||
             state.tabSize !== view.state.tabSize
@@ -259,6 +270,9 @@ export function typescript(
         {
           delay: 270,
           needsRefresh: (u) =>
+            u.transactions.some((tr) =>
+              tr.effects.some((e) => e.is(projectChanged)),
+            ) ||
             u.startState.tabSize !== u.state.tabSize ||
             syntaxTree(u.startState) !== syntaxTree(u.state),
         },

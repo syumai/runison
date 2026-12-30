@@ -9,7 +9,7 @@ import {
 import { instantiateWasm, WasmTransport } from "typescript/wasm";
 import { version } from "typescript/package.json";
 
-const file = "/src/main.ts";
+let previousProject: Record<string, string> = {};
 const config = "/src/tsconfig.json";
 const globals = `
 declare const console: Record<"log" | "debug" | "info" | "warn" | "error", (...values: unknown[]) => void>;
@@ -47,11 +47,13 @@ async function initialize() {
         strict: true,
         target: "es2022",
         module: "esnext",
+        moduleResolution: "bundler",
+        allowImportingTsExtensions: true,
         types: [],
         noLib: true,
         skipLibCheck: true,
       },
-      include: ["*.ts"],
+      include: ["*.ts", "project/**/*.ts"],
     }),
   );
   return { api: new API({ transport }), transport };
@@ -59,7 +61,7 @@ async function initialize() {
 
 const compiler = initialize();
 let snapshot: Snapshot | undefined;
-let previous: string | undefined;
+
 type Action =
   | "diagnostics"
   | "detail"
@@ -74,23 +76,45 @@ export type Request = {
   code: string;
   pos: number;
   queries?: number[];
+  project?: { path: string; server: boolean; files: Record<string, string> };
 };
 
-async function perform({ action, code, pos, queries }: Request) {
+async function perform({ action, code, pos, queries, project }: Request) {
   const { api, transport } = await compiler;
-  if (!snapshot || code !== previous) {
-    transport.setFile(file, code);
+  const file = project ? "/src/project/" + project.path : "/src/main.ts";
+  const sources: Record<string, string> = { [file]: code };
+  if (project)
+    for (const [path, text] of Object.entries(project.files)) {
+      if (path.endsWith(".ts")) sources["/src/project/" + path] = text;
+    }
+  if (project?.server)
+    sources["/src/server.d.ts"] = `
+declare class Headers {get(name:string):string|null;set(name:string,value:string):void}
+declare class Request {method:string;url:string;headers:Headers;text():Promise<string>;json():Promise<any>}
+declare class Response {constructor(body?:string|null,init?:{status?:number;headers?:Record<string,string>});static json(value:unknown,init?:object):Response}
+declare class URL {constructor(input:string);pathname:string;searchParams:{get(key:string):string|null}}
+declare module "node:http" {
+ export function createServer(handler:(req:{url:string;method:string;headers:Record<string,string>},res:{statusCode:number;end(text?:string):void;write(text:string):boolean;setHeader(name:string,value:string):void;writeHead(status:number,headers?:Record<string,string>):void})=>void):{listen(port:string|number|undefined,callback?:()=>void):void};
+ const http:{createServer:typeof createServer};export default http;
+}
+declare module "http" {export * from "node:http";export {default} from "node:http"}
+`;
+  const paths = Object.keys(sources);
+  const removed = Object.keys(previousProject).filter((p) => !(p in sources));
+  const changed = paths.filter((p) => previousProject[p] !== sources[p]);
+  if (!snapshot || changed.length || removed.length) {
     const old = snapshot;
-    // Reopen the current in-memory buffer. A filesystem notification alone
-    // can leave the previous source in the project's snapshot.
-    snapshot = old
-      ? old.update({
-          openFiles: [file],
-          fileSystem: { kind: "layer", files: { [file]: code } },
-          fileNotifications: { changed: [file] },
-        })
-      : api.createSnapshot({ openProjects: [config], openFiles: [file] });
-    previous = code;
+    for (const p of removed) transport.removeFile(p);
+    for (const p of changed) transport.setFile(p, sources[p]);
+    snapshot =
+      old && !removed.length && changed.every((p) => p in previousProject)
+        ? old.update({
+            openFiles: paths,
+            fileSystem: { kind: "layer", files: sources },
+            fileNotifications: { changed },
+          })
+        : api.createSnapshot({ openProjects: [config], openFiles: paths });
+    previousProject = sources;
     old?.dispose();
   }
   const { checker, languageService, program } =
@@ -186,7 +210,7 @@ async function perform({ action, code, pos, queries }: Request) {
       message: d.text,
       severity: d.category === 1 ? ("error" as const) : ("warning" as const),
     }));
-  if (module)
+  if (module && !project)
     issues.unshift({
       from: module === true ? 0 : Math.max(0, module.pos),
       to: module === true ? 0 : module.end,

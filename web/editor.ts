@@ -1,3 +1,8 @@
+import { project, main, type SourceFile } from "./project.ts";
+import { html } from "@codemirror/lang-html";
+import { css } from "@codemirror/lang-css";
+import { json } from "@codemirror/lang-json";
+
 import type { Preferences } from "./preferences.tsx";
 import {
   EditorView,
@@ -48,7 +53,12 @@ import { remoteCursors, peersChanged } from "./remote-cursors.ts";
 import { editorHistory } from "./history.ts";
 import type { Language } from "../shared/languages.ts";
 
-import { typescript, type CompilerState, type Problem } from "./typescript.ts";
+import {
+  projectChanged,
+  typescript,
+  type CompilerState,
+  type Problem,
+} from "./typescript.ts";
 
 const modes = {
   typescript: () => javascript({ typescript: true }),
@@ -69,13 +79,34 @@ export function connect(
   onSearch: (open: boolean) => void,
   onCompiler: (state: CompilerState) => void,
   onProblems: (problems: Problem[]) => void,
+  onFiles: (files: SourceFile[]) => void,
 ) {
-  const compiler = language === "typescript" ? typescript(onCompiler, onProblems) : null;
   const doc = new Doc();
-  const text = doc.getText("codemirror");
-  const undoManager = editorHistory(text);
+  const files = project(doc, language, onFiles);
+  let active = files.entry;
+  let server = false;
+  const compiler =
+    language === "typescript"
+      ? typescript(onCompiler, onProblems, () =>
+          files.enabled() || server
+            ? {
+                path: active.path,
+                server,
+                files: files.enabled()
+                  ? files.sources()
+                  : { [active.path]: doc.getText(main).toString() },
+              }
+            : undefined,
+        )
+      : null;
+  const histories = new Map<string, ReturnType<typeof editorHistory>>();
+  const positions = new Map<string, { anchor: number; scroll: number }>();
+  let initial = true;
   const provider = new WebsocketProvider(
-    (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/yjs",
+    (location.protocol === "https:" ? "wss" : "ws") +
+      "://" +
+      location.host +
+      "/yjs",
     encodeURIComponent(id),
     doc,
     { connect: false, disableBc: true },
@@ -105,61 +136,107 @@ export function connect(
     indent = new Compartment(),
     bindings = new Compartment(),
     locked = new Compartment();
-  const view = new EditorView({
-    parent,
-    extensions: [
-      bindings.of([]),
-      theme.of([]),
-      indent.of([]),
-      locked.of(EditorState.readOnly.of(true)),
-      lineNumbers(),
-      foldGutter({ openText: "⌄", closedText: "›" }),
-      indentationMarkers({
-        colors: {
-          light: "#dedede",
-          dark: "#404040",
-          activeLight: "#a5a5a5",
-          activeDark: "#707070",
-        },
-      }),
-      indentOnInput(),
-      closeBrackets(),
-      compiler?.extensions ?? autocompletion({ interactionDelay: 0 }),
-      search({ top: true }),
-      EditorView.updateListener.of(({ state, startState }) => {
-        if (searchPanelOpen(state) !== searchPanelOpen(startState))
-          onSearch(searchPanelOpen(state));
-      }),
-      highlightSelectionMatches(),
-      EditorState.allowMultipleSelections.of(true),
-      minimap.of([]),
-      wrap.of([]),
-      EditorView.updateListener.of(({ state, selectionSet, docChanged }) => {
-        if (!selectionSet && !docChanged) return;
-        const head = state.selection.main.head;
-        const line = state.doc.lineAt(head);
-        onPosition("Ln " + line.number + ", Col " + (head - line.from + 1));
-      }),
-      drawSelection(),
-      highlightActiveLine(),
-      highlightActiveLineGutter(),
-      bracketMatching(),
-      modes[language](),
-      yCollab(text, null, { undoManager }),
-      remoteCursors(awareness),
-      Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
-      Prec.high(keymap.of(yUndoManagerKeymap)),
-      keymap.of([
-        ...closeBracketsKeymap,
-        ...searchKeymap,
-        ...foldKeymap,
-        ...defaultKeymap,
-        indentWithTab,
-      ]),
-      EditorView.contentAttributes.of({ "aria-label": "Code editor" }),
-    ],
-  });
-  let initial = true;
+  function history() {
+    let manager = histories.get(active.id);
+    if (!manager) {
+      manager = editorHistory(doc.getText(active.id));
+      histories.set(active.id, manager);
+    }
+    return manager;
+  }
+  function createView() {
+    const text = doc.getText(active.id);
+    const pos = positions.get(active.id);
+    const ext = active.path.split(".").pop()!.toLowerCase();
+    const parsers: Record<string, () => import("@codemirror/state").Extension> =
+      {
+        js: javascript,
+        mjs: javascript,
+        ts: modes.typescript,
+        html,
+        css,
+        json,
+        php,
+        py: python,
+        rb: modes.ruby,
+        pl: modes.perl,
+        pm: modes.perl,
+      };
+    const parser = Object.hasOwn(parsers, ext) ? parsers[ext] : null;
+    const v = new EditorView({
+      doc: text.toString(),
+      selection: { anchor: Math.min(pos?.anchor ?? 0, text.length) },
+      parent,
+      extensions: [
+        bindings.of([]),
+        theme.of([]),
+        indent.of([]),
+        locked.of(EditorState.readOnly.of(initial)),
+        lineNumbers(),
+        foldGutter({ openText: "⌄", closedText: "›" }),
+        indentationMarkers({
+          colors: {
+            light: "#dedede",
+            dark: "#404040",
+            activeLight: "#a5a5a5",
+            activeDark: "#707070",
+          },
+        }),
+        indentOnInput(),
+        closeBrackets(),
+        compiler && ext === "ts"
+          ? compiler.extensions
+          : autocompletion({ interactionDelay: 0 }),
+        search({ top: true }),
+        EditorView.updateListener.of(({ state, startState }) => {
+          if (searchPanelOpen(state) !== searchPanelOpen(startState))
+            onSearch(searchPanelOpen(state));
+        }),
+        highlightSelectionMatches(),
+        EditorState.allowMultipleSelections.of(true),
+        minimap.of([]),
+        wrap.of([]),
+        EditorView.updateListener.of(({ state, selectionSet, docChanged }) => {
+          if (!selectionSet && !docChanged) return;
+          const head = state.selection.main.head;
+          const line = state.doc.lineAt(head);
+          onPosition("Ln " + line.number + ", Col " + (head - line.from + 1));
+        }),
+        drawSelection(),
+        highlightActiveLine(),
+        highlightActiveLineGutter(),
+        bracketMatching(),
+        parser?.() ?? [],
+        yCollab(text, null, { undoManager: history() }),
+        remoteCursors(awareness, active.id),
+        Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
+        Prec.high(keymap.of(yUndoManagerKeymap)),
+        keymap.of([
+          ...closeBracketsKeymap,
+          ...searchKeymap,
+          ...foldKeymap,
+          ...defaultKeymap,
+          indentWithTab,
+        ]),
+        EditorView.contentAttributes.of({ "aria-label": "Code editor" }),
+      ],
+    });
+    if (pos) v.scrollDOM.scrollTop = pos.scroll;
+    return v;
+  }
+  let view = createView();
+  let refreshTimer = 0;
+  if (compiler)
+    doc.on("afterTransaction", (tr: import("yjs").Transaction) => {
+      if (
+        !Array.from<unknown>(tr.changed.keys()).includes(doc.getText(active.id))
+      ) {
+        clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(() => {
+          if (!disposed) view.dispatch({ effects: projectChanged.of() });
+        }, 0);
+      }
+    });
   provider.on("sync", (ready: boolean) => {
     if (initial && ready) {
       view.dispatch({
@@ -171,7 +248,15 @@ export function connect(
   });
   awareness.on(
     "change",
-    ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }) => {
+    ({
+      added,
+      updated,
+      removed,
+    }: {
+      added: number[];
+      updated: number[];
+      removed: number[];
+    }) => {
       if ([...added, ...updated, ...removed].some((id) => id !== doc.clientID))
         view.dispatch({ effects: peersChanged.of() });
       onPeople(
@@ -187,6 +272,29 @@ export function connect(
   let disposed = false;
   let vimMode = false;
   return {
+    files,
+    serverMode(value: boolean) {
+      if (server !== value) {
+        server = value;
+        view.dispatch({ effects: projectChanged.of() });
+      }
+    },
+    open(file: SourceFile) {
+      if (active.id === file.id && active.path === file.path) return;
+      positions.set(active.id, {
+        anchor: view.state.selection.main.head,
+        scroll: view.scrollDOM.scrollTop,
+      });
+      view.destroy();
+      active = file;
+      awareness.setLocalStateField("cursor", null);
+      vimMode = false;
+      onProblems([]);
+      onMode("Normal");
+      onSearch(false);
+      view = createView();
+      view.focus();
+    },
     configure(p: Preferences, dark: boolean) {
       const previous = awareness.getLocalState();
       if (previous?.user?.name !== p.name) {
@@ -210,7 +318,7 @@ export function connect(
       void import("./vim.ts").then(({ vimBindings }) => {
         if (!disposed && vimMode)
           view.dispatch({
-            effects: bindings.reconfigure(vimBindings(undoManager, onMode)),
+            effects: bindings.reconfigure(vimBindings(history(), onMode)),
           });
       });
     },
@@ -239,9 +347,10 @@ export function connect(
       });
     },
     compile: compiler?.compile,
-    read: () => view.state.doc.toString(),
+    read: () => doc.getText(main).toString(),
     destroy() {
       disposed = true;
+      clearTimeout(refreshTimer);
       compiler?.close();
       view.destroy();
       clearInterval(keepAlive);

@@ -58,7 +58,7 @@ class PeerMarker implements LayerMarker {
   }
 }
 
-export function remoteCursors(awareness: Awareness) {
+export function remoteCursors(awareness: Awareness, file: string) {
   return [
     EditorView.updateListener.of(
       ({ view, state, focusChanged, selectionSet, docChanged }) => {
@@ -75,7 +75,7 @@ export function remoteCursors(awareness: Awareness) {
           compareRelativePositions(old.head, head)
         )
           return;
-        awareness.setLocalStateField("cursor", { anchor, head });
+        awareness.setLocalStateField("cursor", { anchor, head, file });
       },
     ),
     layer({
@@ -89,7 +89,12 @@ export function remoteCursors(awareness: Awareness) {
         const sync = view.state.facet(ySyncFacet);
         const markers: PeerMarker[] = [];
         for (const [id, { cursor, user }] of awareness.getStates()) {
-          if (id === awareness.clientID || !cursor?.head || !cursor.anchor)
+          if (
+            (cursor?.file ?? "codemirror") !== file ||
+            id === awareness.clientID ||
+            !cursor?.head ||
+            !cursor.anchor
+          )
             continue;
           let anchor, head;
           try {

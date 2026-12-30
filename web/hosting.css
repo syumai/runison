@@ -1,0 +1,124 @@
+.run-buttons {
+  display: flex;
+  align-items: center;
+}
+.run-buttons:has(.run-mode) .primary {
+  border-radius: 6px 0 0 6px;
+}
+.run-mode {
+  position: relative;
+}
+.run-mode > button {
+  background: var(--primary);
+  border-radius: 0 6px 6px 0;
+  border-left: 1px solid #ffffff55;
+  width: 25px;
+  color: white;
+}
+.run-options {
+  position: absolute;
+  top: 33px;
+  right: 0;
+  z-index: 12;
+  padding: 5px;
+  width: 230px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 5px 18px #10152826;
+  border-radius: 9px;
+}
+.run-options button {
+  width: 100%;
+  justify-content: start;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.run-options button:hover,
+.server-bar button:hover {
+  background: var(--hover);
+}
+.run-options button svg + svg {
+  margin-left: auto;
+}
+.run-options p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 7px;
+}
+.server-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--bg);
+}
+.server-bar a,
+.server-bar > span,
+.server-bar button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.server-bar a {
+  min-width: 0;
+  flex: 1;
+  justify-content: start;
+}
+.server-bar a span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.server-bar svg.lucide {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.server-bar button {
+  border-radius: 4px;
+  padding: 5px;
+}
+.server-bar > span svg {
+  color: #23ad81;
+}
+@media (max-width: 560px) {
+  .ide .actions {
+    gap: 4px;
+  }
+  .ide .editor-tools {
+    gap: 0;
+    padding-right: 3px;
+  }
+  .ide .editor-tools > button {
+    width: 23px;
+  }
+  .ide .actions .primary {
+    padding: 0 6px;
+  }
+  .ide .run-buttons .primary svg {
+    display: none;
+  }
+  .ide .room-language {
+    padding-left: 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 390px) {
+  .ide .editor-bar .room-language .ts-version,
+  .ide .editor-bar .people svg {
+    display: none;
+  }
+  .ide .room-language .logo {
+    display: none;
+  }
+}
