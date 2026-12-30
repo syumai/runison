@@ -25,6 +25,35 @@ Check **Multiple files** before creating a room to choose a project in any suppo
 
 JavaScript and TypeScript also offer **React counter** and **Hono server** in both file modes. In multiple-file rooms, the component or HTML view lives in its own file.
 
+### HTML template examples
+
+Choose a language to see its templates. Each example renders the same reading list with escaped titles. In single-file rooms the markup is inline. In multiple-file rooms the layout has its own file.
+
+| Language | Template | View file |
+| --- | --- | --- |
+| Ruby | ERB template, ERB server | `views/list.html.erb` |
+| Python | string.Template | `views/list.html` |
+| PHP | PHP view | `views/list.php` |
+| JavaScript, TypeScript | Mustache via esm.sh | `views/list.mustache` |
+| Perl | Perl sprintf | `Views/List.pm` |
+
+For Ruby, press **Run** with **ERB template** or **Serve** with **ERB server**. The server renders the template for each request and tracks visits until it stops. After editing a file, run or serve again to use the new snapshot.
+
+```ruby
+require "erb"
+
+source = File.read(File.join(__dir__, "views/list.html.erb"))
+puts ERB.new(source).result_with_hash(books: ["Pride & Prejudice"])
+```
+
+```erb
+<% books.each do |title| %>
+  <p><%= ERB::Util.html_escape(title) %></p>
+<% end %>
+```
+
+The Ruby and Python adapters provide read-only access to additional room files in memory. Use Ruby’s `File.read` or Python’s `open` and `Path.read_text`. ERB evaluates Ruby expressions, so review shared views as well as the entry point before running a project.
+
 ## Local development
 
 Use Node.js 24 or newer and pnpm 12. The workspace installs the web app and all five runtime Workers together.
@@ -164,7 +193,7 @@ Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worke
 - Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Press Tab or Enter to accept the selected suggestion. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
 - Add a `// ^?` comment on the next line and align `^` with the identifier above to show its inferred type inline. Click the type to see the full signature, local interface declaration and documentation when available.
 - Open Problems next to Output to see TypeScript diagnostics. Select a row to jump to the affected code. Type errors allow execution. Syntax errors prevent it.
-- The editor uses strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. The React and Hono starters include limited local declarations for the APIs shown. The editor does not download npm type declarations or the full DOM library. Other imports may run with type diagnostics.
+- The editor uses strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. The React, Hono and Mustache starters include limited local declarations for the APIs shown. The editor does not download npm type declarations or the full DOM library. Other imports may run with type diagnostics.
 - Yjs shares the original TypeScript. Run compiles the current snapshot for the SpiderMonkey sandbox or the browser Preview. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
 
 Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same version. The build packages the compressed compiler, type declarations and notices in `dist/typescript/`. The official Wasm API is experimental.

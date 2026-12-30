@@ -77,3 +77,37 @@ test("A bare Day.js import formats HTML in the script sandbox", async (t) => {
   await page.locator(".actions .primary").click();
   await page.frameLocator("#preview").getByText("2025/01/02").waitFor();
 });
+
+test("Mustache renders inline and external templates", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  for (const language of ["JavaScript", "TypeScript"]) {
+    for (const multi of [false, true]) {
+      const page = await browser.newPage();
+      await page.goto("http://localhost:8787");
+      await page.getByText(language, { exact: true }).click();
+      if (multi) await page.getByLabel("Multiple files").check();
+      await page.getByLabel("Starter template").selectOption("mustache");
+      await page.getByText("Create room").click();
+      await page.getByText("Connected").waitFor();
+      await page.locator(".actions .primary").click();
+      await page.locator("pre.failed,#preview").first().waitFor();
+      assert.equal(
+        await page.locator("pre.failed").count(),
+        0,
+        (await page.locator("pre.failed").allTextContents()).join(""),
+      );
+      await page
+        .frameLocator("#preview")
+        .getByText("Pride & Prejudice")
+        .waitFor();
+      if (language === "TypeScript")
+        assert.equal(
+          await page.locator(".problem-count").innerText(),
+          "0",
+          (await page.locator("#problems").allTextContents()).join(""),
+        );
+      await page.close();
+    }
+  }
+});

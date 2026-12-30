@@ -1,4 +1,4 @@
-import { esmStarters } from "../shared/esm-starters.ts";
+import { languageStarters } from "../shared/language-starters.ts";
 import { languages, type Language } from "../shared/languages.ts";
 import type { ProjectId } from "../shared/projects.ts";
 
@@ -298,14 +298,12 @@ require __DIR__ . '/views/poll.php';
 
 export function starter(id: ProjectId, language: Language): Starter {
   switch (id) {
-    case "react":
-    case "hono":
-      return esmStarters[id].project(language, true);
     case "basic":
       return { entry: languages[language].sample, files: {} };
     case "poll":
       return poll(language);
     case "leaderboard":
       return leaderboard(language);
+    default: return languageStarters[id].project(language,true);
   }
 }

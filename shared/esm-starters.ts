@@ -74,6 +74,3 @@ export const esmStarters = {
     code: (language: Language) => hono(language, false).entry,
   },
 };
-export function available(id: string, language: Language) {
-  return !Object.hasOwn(esmStarters, id) || supportsEsm(language);
-}

@@ -1,6 +1,6 @@
-import { esmStarters } from "./esm-starters.ts";
+import { languageStarters } from "./language-starters.ts";
 export const projects = {
-  ...esmStarters,
+  ...languageStarters,
   basic: {
     title: "Main file only",
     description:

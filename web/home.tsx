@@ -1,4 +1,4 @@
-import { available } from "../shared/esm-starters.ts";
+import { available } from "../shared/language-starters.ts";
 import { projects, type ProjectId } from "../shared/projects.ts";
 import { TemplateSelect } from "./template-select.tsx";
 import {

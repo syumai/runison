@@ -116,6 +116,24 @@ class _RoomModules:
         module.__file__ = name+("/__init__.py" if hasattr(module,"__path__") else ".py")
         exec(compile(self.sources.get(module.__file__,""),module.__file__,"exec"),module.__dict__)
 sys.meta_path.insert(0,_RoomModules())
+
+# Let open() and pathlib read room assets without mounting a filesystem.
+import builtins, io, os
+def _room_reader(original):
+    def read(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None):
+        if isinstance(file, (str, os.PathLike)) and mode in ("r", "rt", "rb"):
+            key = os.path.abspath(file).lstrip("/")
+            if key in _RoomModules.sources:
+                data = io.BytesIO(_RoomModules.sources[key].encode("utf-8"))
+                data.name = key
+                if mode == "rb":
+                    return data
+                return io.TextIOWrapper(data, encoding or "utf-8", errors, newline)
+        return original(file, mode, buffering, encoding, errors, newline, closefd, opener)
+    return read
+builtins.open = _room_reader(builtins.open)
+io.open = _room_reader(io.open)
+__file__ = "/main.py"
 exec(compile(${JSON.stringify(code)},"main.py","exec"),globals())`;
   }
   if (language === "ruby") {
@@ -136,6 +154,42 @@ exec(compile(${JSON.stringify(code)},"main.py","exec"),globals())`;
     require File.expand_path(path,dir).delete_prefix("/")
   end
 end
+require "stringio"
+module RoomFileReader
+  def room_source(path)
+    Kernel::ROOM_FILES[File.expand_path(path).delete_prefix("/")]
+  end
+
+  def read(path, *args, **options)
+    source = room_source(path)
+    return super unless source
+    data = StringIO.new(source.dup, "r")
+    data.seek(args[1]) if args[1]
+    result = data.read(args[0])
+    result&.force_encoding(options[:encoding]) if options[:encoding]
+    result
+  end
+
+  def binread(path, *args)
+    return super unless room_source(path)
+    read(path, *args)&.b
+  end
+
+  def open(path, mode = "r", *args, **options, &block)
+    source = room_source(path)
+    return super unless source && ["r", "rb", "rt"].include?(mode)
+    StringIO.open(source.dup, mode, &block)
+  end
+
+  def exist?(path)
+    !!room_source(path) || super
+  end
+
+  def file?(path)
+    !!room_source(path) || super
+  end
+end
+File.singleton_class.prepend(RoomFileReader)
 eval(${literal(code)},TOPLEVEL_BINDING,"/main.rb")`;
   }
   return `BEGIN {

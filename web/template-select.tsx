@@ -1,4 +1,4 @@
-import { available } from "../shared/esm-starters.ts";
+import { available } from "../shared/language-starters.ts";
 import type { Language } from "../shared/languages.ts";
 import { projects, isProject, type ProjectId } from "../shared/projects.ts";
 import { ChevronDown, LayoutTemplate } from "lucide-react";

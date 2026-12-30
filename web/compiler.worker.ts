@@ -87,6 +87,21 @@ async function perform({ action, code, pos, queries, project }: Request) {
     for (const [path, text] of Object.entries(project.files)) {
       if (path.endsWith(".ts")) sources["/src/project/" + path] = text;
     }
+  if (
+    Object.values(sources).some((text) =>
+      text.includes("https://esm.sh/mustache@4.2.0"),
+    )
+  )
+    sources["/src/mustache-starter.d.ts"] = `
+declare module "https://esm.sh/mustache@4.2.0" {
+  const Mustache: {render(template:string, view:object): string};
+  export default Mustache;
+}
+declare module "*.mustache" {
+  const template:string;
+  export default template;
+}
+`;
   // Describe the pinned starter APIs locally. Type checking never downloads
   // executable packages or declarations from a shared room.
   if (

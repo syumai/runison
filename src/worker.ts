@@ -1,4 +1,4 @@
-import { available } from "../shared/esm-starters.ts";
+import { available } from "../shared/language-starters.ts";
 import { isProject } from "../shared/projects.ts";
 import { isTemplate } from "../shared/templates.ts";
 import { hosting } from "./hosting.ts";
