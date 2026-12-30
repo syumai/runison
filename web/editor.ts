@@ -195,7 +195,6 @@ export function connect(
         ts: modes.typescript,
         html,
         erb: html,
-        mustache: html,
         css,
         json,
         php,

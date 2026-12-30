@@ -126,23 +126,6 @@ undef;
   };
 }
 
-function mustache(multi: boolean): View {
-  const html = page(`  <ul>
-    {{#books}}
-      <li>{{.}}</li>
-    {{/books}}
-  </ul>`);
-  return {
-    entry: `import Mustache from "https://esm.sh/mustache@4.2.0";
-${multi ? 'import source from "./views/list.mustache";' : "const source = `" + html + "`;"}
-
-const books = ["Pride & Prejudice", "The Time Machine", "Little Women"];
-console.log(Mustache.render(source, { books }));
-`,
-    files: multi ? { "views/list.mustache": html } : {},
-  };
-}
-
 export const languageStarters = {
   ...esmStarters,
   erb: view(
@@ -176,14 +159,6 @@ export const languageStarters = {
     "Press Run to render a list with a PHP loop and HTML escaping.",
     php,
   ),
-  mustache: {
-    title: "Mustache template",
-    description:
-      "Press Run to load Mustache from esm.sh and render a list with HTML escaping.",
-    server: false,
-    project: (_: Language, multi: boolean) => mustache(multi),
-    code: (_: Language) => mustache(false).entry,
-  },
 };
 export function available(id: string, language: Language) {
   if (!Object.hasOwn(languageStarters, id)) return true;

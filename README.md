@@ -34,7 +34,6 @@ Choose a language to see its templates. Each example renders the same reading li
 | Ruby | ERB template, ERB server | `views/list.html.erb` |
 | Python | string.Template | `views/list.html` |
 | PHP | PHP view | `views/list.php` |
-| JavaScript, TypeScript | Mustache via esm.sh | `views/list.mustache` |
 | Perl | Perl sprintf | `Views/List.pm` |
 
 For Ruby, press **Run** with **ERB template** or **Serve** with **ERB server**. The server renders the template for each request and tracks visits until it stops. After editing a file, run or serve again to use the new snapshot.
@@ -193,7 +192,7 @@ Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worke
 - Hover over an identifier to see its type. Type a dot or press Ctrl+Space for completions. Press Tab or Enter to accept the selected suggestion. Calls show argument hints. F12 or Ctrl/Cmd+click jumps to a local definition.
 - Add a `// ^?` comment on the next line and align `^` with the identifier above to show its inferred type inline. Click the type to see the full signature, local interface declaration and documentation when available.
 - Open Problems next to Output to see TypeScript diagnostics. Select a row to jump to the affected code. Type errors allow execution. Syntax errors prevent it.
-- The editor uses strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. The React, Hono and Mustache starters include limited local declarations for the APIs shown. The editor does not download npm type declarations or the full DOM library. Other imports may run with type diagnostics.
+- The editor uses strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. The React and Hono starters include limited local declarations for the APIs shown. The editor does not download npm type declarations or the full DOM library. Other imports may run with type diagnostics.
 - Yjs shares the original TypeScript. Run compiles the current snapshot for the SpiderMonkey sandbox or the browser Preview. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
 
 Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same version. The build packages the compressed compiler, type declarations and notices in `dist/typescript/`. The official Wasm API is experimental.
