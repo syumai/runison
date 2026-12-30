@@ -1,3 +1,4 @@
+import { readImportMap, roomOrigin } from "./import-map.ts";
 import {
   API,
   CompletionItemKind,
@@ -40,26 +41,70 @@ async function initialize() {
   for (const [name, source] of Object.entries(libs))
     transport.setFile("/src/" + name, source);
   transport.setFile("/src/sandbox.d.ts", globals);
-  transport.setFile(
-    config,
-    JSON.stringify({
-      compilerOptions: {
-        strict: true,
-        target: "es2022",
-        jsx: "react-jsx",
-        module: "esnext",
-        moduleResolution: "bundler",
-        allowImportingTsExtensions: true,
-        types: [],
-        noLib: true,
-        skipLibCheck: true,
-      },
-      include: ["*.ts", "*.tsx", "project/**/*.ts", "project/**/*.tsx"],
-    }),
-  );
   return { api: new API({ transport }), transport };
 }
 
+function projectConfig(paths: Record<string, string[]>) {
+  return JSON.stringify({
+    compilerOptions: {
+      paths,
+      strict: true,
+      target: "es2022",
+      jsx: "react-jsx",
+      module: "esnext",
+      moduleResolution: "bundler",
+      allowImportingTsExtensions: true,
+      types: [],
+      noLib: true,
+      skipLibCheck: true,
+    },
+    include: ["*.ts", "*.tsx", "project/**/*.ts", "project/**/*.tsx"],
+  });
+}
+
+// The compiler works offline. Apply local aliases to its virtual project and
+// expose only the declarations that ship with the editor for pinned URLs.
+function aliases(project: Request["project"]) {
+  const paths: Record<string, string[]> = Object.create(null);
+  const declarations: string[] = [];
+  if (project) {
+    let map;
+    try {
+      map = readImportMap(project.files);
+    } catch {
+      // A partially edited JSON file must not stop diagnostics. Run reports it.
+    }
+    const pinned = [
+      "https://esm.sh/react@19.1.0",
+      "https://esm.sh/react-dom@19.1.0/client",
+      "https://esm.sh/hono@4.7.11",
+      "https://esm.sh/hono@4.7.11/jsx/jsx-runtime",
+    ];
+    for (const [key, url] of map?.entries("/" + project.path) ?? []) {
+      if (!url || key.includes("*") || key.startsWith(roomOrigin + "/"))
+        continue;
+      const prefix = key.endsWith("/");
+      if (url.origin === roomOrigin) {
+        const suffix = prefix ? "*" : "";
+        paths[key + suffix] = [
+          "./project/" + decodeURIComponent(url.pathname.slice(1)) + suffix,
+        ];
+      } else {
+        for (const target of pinned) {
+          if (url.href !== target && !(prefix && target.startsWith(url.href)))
+            continue;
+          const name = key + target.slice(url.href.length);
+          if (name !== target)
+            declarations.push(
+              `declare module ${JSON.stringify(name)} { export * from ${JSON.stringify(target)}; }`,
+            );
+        }
+      }
+    }
+  }
+  return { paths, declarations: declarations.join("\n") };
+}
+let previousConfig = "";
 const compiler = initialize();
 let snapshot: Snapshot | undefined;
 
@@ -88,6 +133,15 @@ async function perform({ action, code, pos, queries, project }: Request) {
     for (const [path, text] of Object.entries(project.files)) {
       if (/\.tsx?$/.test(path)) sources["/src/project/" + path] = text;
     }
+  const mapping = aliases(project);
+  if (mapping.declarations)
+    sources["/src/import-map.d.ts"] = mapping.declarations;
+  const json = projectConfig(mapping.paths);
+  const configChanged = previousConfig !== json;
+  if (configChanged) {
+    transport.setFile(config, json);
+    previousConfig = json;
+  }
   if (Object.keys(sources).some((path) => path.endsWith(".tsx")))
     sources["/src/jsx.d.ts"] = `
 declare namespace JSX {
@@ -152,12 +206,15 @@ declare module "http" {export * from "node:http";export {default} from "node:htt
   const paths = Object.keys(sources);
   const removed = Object.keys(previousProject).filter((p) => !(p in sources));
   const changed = paths.filter((p) => previousProject[p] !== sources[p]);
-  if (!snapshot || changed.length || removed.length) {
+  if (!snapshot || configChanged || changed.length || removed.length) {
     const old = snapshot;
     for (const p of removed) transport.removeFile(p);
     for (const p of changed) transport.setFile(p, sources[p]);
     snapshot =
-      old && !removed.length && changed.every((p) => p in previousProject)
+      old &&
+      !configChanged &&
+      !removed.length &&
+      changed.every((p) => p in previousProject)
         ? old.update({
             openFiles: paths,
             fileSystem: { kind: "layer", files: sources },

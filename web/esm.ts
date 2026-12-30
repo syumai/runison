@@ -1,3 +1,4 @@
+import { readImportMap, roomOrigin } from "./import-map.ts";
 import { build, initialize, type Loader } from "esbuild-wasm";
 import wasmURL from "esbuild-wasm/esbuild.wasm?url";
 import { limited } from "../src/limited.ts";
@@ -10,11 +11,14 @@ function resolveModule(
   importer: string,
   remote: boolean,
   files: Sources,
+  mapped?: URL,
 ) {
-  if (!remote && (/^\.{1,2}\//.test(specifier) || specifier.startsWith("/"))) {
-    const path = new URL(specifier, "https://room.invalid/" + importer);
-    if (path.origin !== "https://room.invalid")
-      throw new Error("Invalid local module");
+  const isLocal = mapped
+    ? mapped.origin === roomOrigin
+    : !remote && (/^\.{1,2}\//.test(specifier) || specifier.startsWith("/"));
+  if (isLocal) {
+    const path = mapped ?? new URL(specifier, roomOrigin + "/" + importer);
+    if (path.origin !== roomOrigin) throw new Error("Invalid local module");
     const base = decodeURIComponent(path.pathname.slice(1));
     for (const suffix of [
       "",
@@ -41,10 +45,12 @@ function resolveModule(
     }
     throw new Error("Cannot find module " + specifier);
   }
-  const url = new URL(
-    specifier.replace(/^npm:/, ""),
-    remote ? importer : "https://esm.sh/",
-  );
+  const url =
+    mapped ??
+    new URL(
+      specifier.replace(/^npm:/, ""),
+      remote ? importer : "https://esm.sh/",
+    );
   if (
     url.origin !== "https://esm.sh" ||
     url.protocol !== "https:" ||
@@ -63,6 +69,7 @@ export async function bundle(
   files: Sources,
   mode: "script" | "browser" | "server",
 ) {
+  const map = readImportMap(files);
   await (ready ??= initialize({ wasmURL }).catch((error) => {
     ready = undefined;
     throw error;
@@ -85,7 +92,7 @@ export async function bundle(
     platform: "browser",
     target: "es2022",
     jsx: "automatic",
-    jsxImportSource: "https://esm.sh/react@19.1.0",
+    jsxImportSource: map ? "react" : "https://esm.sh/react@19.1.0",
     minify: true,
     legalComments: "none",
     logLevel: "silent",
@@ -95,17 +102,32 @@ export async function bundle(
         name: "room",
         setup(build) {
           build.onResolve({ filter: /.*/ }, (args) => {
+            const remote = args.namespace === "cdn";
+            // The synthetic wrapper always starts at the room's real entry.
+            const mapped =
+              remote || args.namespace === "room"
+                ? map?.resolve(
+                    args.path,
+                    remote ? args.importer : "/" + args.importer,
+                  )
+                : undefined;
             if (
+              !mapped &&
               server &&
               args.namespace === "room" &&
               (args.path === "node:http" || args.path === "http")
             )
               return { namespace: "builtin", path: "http" };
+            const specifier =
+              !remote && args.path === "react/jsx-runtime"
+                ? "https://esm.sh/react@19.1.0/jsx-runtime"
+                : args.path;
             const resolved = resolveModule(
-              args.path,
+              specifier,
               args.importer,
-              args.namespace === "cdn",
+              remote,
               files,
+              mapped,
             );
             if (
               !server &&

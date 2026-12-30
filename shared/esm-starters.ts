@@ -10,6 +10,10 @@ export function usesTsx(language: Language, template: string | null) {
   );
 }
 
+function importMap(imports: Record<string, string>) {
+  return JSON.stringify({ imports }, null, 2) + "\n";
+}
+
 function react(language: Language, multi: boolean) {
   const ts = language === "typescript";
   const component = `function Counter({ initial }${ts ? ": { initial: number }" : ""}) {
@@ -21,25 +25,31 @@ function react(language: Language, multi: boolean) {
   );
 }
 `;
-  const hooks = 'import { useState } from "https://esm.sh/react@19.1.0";';
+  const hooks = `import { useState } from "${multi ? "react" : "https://esm.sh/react@19.1.0"}";`;
   const imports = multi ? 'import { Counter } from "./Counter";' : hooks;
   const entry = `// @preview
 ${imports}
-import { createRoot } from "https://esm.sh/react-dom@19.1.0/client";
+import { createRoot } from "${multi ? "react-dom/client" : "https://esm.sh/react-dom@19.1.0/client"}";
 
 ${multi ? "" : component + "\n"}const root = createRoot(document.getElementById("root")${ts ? "!" : ""});
 root.render(<Counter initial={0} />);
 `;
   const files: Record<string, string> = {};
-  if (multi)
+  if (multi) {
+    files["importmap.json"] = importMap({
+      react: "https://esm.sh/react@19.1.0",
+      "react/": "https://esm.sh/react@19.1.0/",
+      "react-dom/": "https://esm.sh/react-dom@19.1.0/",
+    });
     files[ts ? "Counter.tsx" : "Counter.jsx"] =
       hooks + "\n\nexport " + component;
+  }
   return { entry, files };
 }
 
-const honoPragma = "/** @jsxImportSource https://esm.sh/hono@4.7.11/jsx */\n";
-
 function hono(language: Language, multi: boolean) {
+  const specifier = multi ? "hono" : "https://esm.sh/hono@4.7.11";
+  const honoPragma = `/** @jsxImportSource ${specifier}/jsx */\n`;
   const ts = language === "typescript";
   const view = `function Home({ visits }${ts ? ": { visits: number }" : ""}) {
   return (
@@ -51,7 +61,7 @@ function hono(language: Language, multi: boolean) {
   );
 }
 `;
-  const entry = `${honoPragma}import { Hono } from "https://esm.sh/hono@4.7.11";
+  const entry = `${honoPragma}import { Hono } from "${specifier}";
 ${multi ? 'import { Home } from "./views/Home";\n' : ""}
 const app = new Hono();
 let visits = 0;
@@ -62,9 +72,14 @@ app.get("/api/visits", c => c.json({ visits }));
 export default app;
 `;
   const files: Record<string, string> = {};
-  if (multi)
+  if (multi) {
+    files["importmap.json"] = importMap({
+      hono: "https://esm.sh/hono@4.7.11",
+      "hono/": "https://esm.sh/hono@4.7.11/",
+    });
     files[ts ? "views/Home.tsx" : "views/Home.jsx"] =
       honoPragma + "export " + view;
+  }
   return { entry, files };
 }
 

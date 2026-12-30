@@ -115,6 +115,26 @@ Run or Serve downloads the requested modules from esm.sh in your browser. Review
 
 To verify the live CDN examples with the local app running, use `node --test tests/esm-live.mjs`. The regular suite uses local responses for module requests.
 
+### Import maps for multiple files
+
+Add `importmap.json` at the root of a JavaScript or TypeScript room. The React and Hono multi-file starters include one. You can also use the name `import-map.json`. Keep just one map per room.
+
+```json
+{
+  "imports": {
+    "dayjs": "https://esm.sh/dayjs@1.11.13",
+    "lib/": "./lib/"
+  },
+  "scopes": {
+    "./tests/": { "dayjs": "./tests/fake-date.ts" }
+  }
+}
+```
+
+Use `import dayjs from "dayjs"` or `import { format } from "lib/format"`. The example resolves `dayjs` to a local file for modules under `tests/`. Paths in the map are relative to the project root. A trailing slash maps a prefix and requires a trailing slash on the target. Set a target to `null` to block the import.
+
+Changes sync with everyone and take effect on the next Run or Serve. The bundler applies the most specific matching scope and falls back to the global imports. Unmapped dependencies keep the usual resolution rules. Remote targets are restricted to HTTPS on esm.sh. The editor uses local aliases for the active TypeScript file and includes starter declarations for the pinned React and Hono versions.
+
 ## Short-lived HTTP servers
 
 In any room, open the arrow beside **Run**, choose **HTTP server**, then choose **Keep my code** or **Use template**. The template replaces the shared entry file and leaves other files intact. Press **Serve** to start. With the shared counter template, click **+1** to increment the shared counter and **Refresh total** to see other visitors’ changes. A new server starts at zero. The preview sends a GET to the running application. **Copy server URL** shares the live endpoint. **Share room** still shares the editable source. Review code before starting a server and avoid secrets. Anyone with the server URL can send requests.
@@ -189,7 +209,7 @@ PHP supports mixed HTML and PHP templates in both single-file and multi-file roo
 
 Choose **React counter** or **Hono server** to start with `main.tsx`. In an existing TypeScript room, open **Room settings** and select **Use TSX for the entry file**. This changes the shared entry extension without replacing its contents. In multiple-file rooms you can add `.tsx` components alongside regular `.ts` modules. Use `<T,>` for a generic arrow function in TSX to distinguish it from a tag.
 
-React uses the automatic JSX runtime. Start a browser entry with `// @preview` or import `react-dom/client`. The Hono example uses `/** @jsxImportSource https://esm.sh/hono@4.7.11/jsx */` in each JSX file to render HTML on the server. Runison checks component props and expressions with TypeScript. The built-in declarations for HTML elements are minimal.
+React uses the automatic JSX runtime. Start a browser entry with `// @preview` or import `react-dom/client`. Hono uses `@jsxImportSource` to render HTML on the server. In the multi-file starter, `hono/jsx` resolves through the `hono/` prefix in the import map. Runison checks component props and expressions with TypeScript. The built-in declarations for HTML elements are minimal.
 
 Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worker when you open a TypeScript room. The first visit downloads about 14 MB of compiler assets. Other languages skip this download. You can edit while the compiler loads.
 

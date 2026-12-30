@@ -1,3 +1,4 @@
+import { hasImportMap } from "./import-map.ts";
 import { supportsEsm } from "../shared/esm-starters.ts";
 import type { Language } from "../shared/languages.ts";
 import type { Sources } from "./project.ts";
@@ -218,6 +219,7 @@ export function esmMode(
     /(?:^|[;\n])\s*(?:import|export)\b/.test(files[entry])
   )
     return "script";
+  if (hasImportMap(files)) return server ? "server" : "script";
   for (const [path, text] of Object.entries(files)) {
     if (/\.[jt]sx$/.test(path)) return server ? "server" : "script";
     if (!/\.[jt]s$|\.mjs$/.test(path)) continue;
