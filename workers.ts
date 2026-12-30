@@ -1,7 +1,7 @@
 import { bindings, exports } from "cf/config";
 // Existing Cloudflare identity. Changing this without transferring the
 // namespaces would send returning users to empty rooms.
-export const gatewayName = "jssync";
+export const gatewayName = "runison";
 export const runtimes = [
   "javascript",
   "python",

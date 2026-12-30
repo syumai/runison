@@ -214,5 +214,4 @@ app.onError((error, c) => {
 });
 
 export default app;
-// Retain the deployed class identity for links created before the SQLite migration.
-export { RoomKey as JSSyncDurableObject, RunisonRoom };
+export { RoomKey, RunisonRoom };

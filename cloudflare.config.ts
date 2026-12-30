@@ -37,14 +37,14 @@ export default defineConfig({
       }),
       ROOM_IDS: bindings.durableObject({
         worker: gatewayName,
-        exportName: "JSSyncDurableObject",
+        exportName: "RoomKey",
       }),
       ASSETS: bindings.assets(),
     },
     exports: {
       HttpSession: exports.durableObject({ storage: "sqlite" }),
       RunisonRoom: exports.durableObject({ storage: "sqlite" }),
-      JSSyncDurableObject: exports.durableObject({
+      RoomKey: exports.durableObject({
         storage: "legacy-kv",
       }),
     },
