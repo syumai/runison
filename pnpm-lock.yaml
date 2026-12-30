@@ -72,8 +72,8 @@ importers:
         specifier: ^6.4.0
         version: 6.4.0(@codemirror/commands@6.11.2)(@codemirror/language@6.13.1)(@codemirror/search@6.7.3)(@codemirror/state@6.7.6)(@codemirror/view@6.44.5)
       '@sandbox-workers/core':
-        specifier: 0.2.2
-        version: 0.2.2
+        specifier: 0.2.3
+        version: 0.2.3
       devicon:
         specifier: ^2.18.0
         version: 2.18.0
@@ -148,14 +148,20 @@ importers:
   sandbox:
     dependencies:
       '@sandbox-workers/javascript':
-        specifier: 0.2.2
-        version: 0.2.2
+        specifier: 0.2.3
+        version: 0.2.3
       '@sandbox-workers/perl':
-        specifier: 0.2.2
-        version: 0.2.2
+        specifier: 0.2.3
+        version: 0.2.3
+      '@sandbox-workers/php':
+        specifier: 0.2.3
+        version: 0.2.3
       '@sandbox-workers/python':
-        specifier: 0.2.2
-        version: 0.2.2
+        specifier: 0.2.3
+        version: 0.2.3
+      '@sandbox-workers/ruby':
+        specifier: 0.2.3
+        version: 0.2.3
     devDependencies:
       wrangler:
         specifier: ^4.177.0
@@ -803,22 +809,30 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sandbox-engines/core@0.2.2':
-    resolution: {integrity: sha512-0bC79mWANlZG9rIfySoADZwJPVpz0W4z2xnm9oRx1tjrNFRO9a0outOhurWyqGL4NLqNewHpTBQsvXmgVmdngg==}
+  '@sandbox-engines/core@0.2.3':
+    resolution: {integrity: sha512-i12YdMlI1oePyTgF2qmOvRBNzDsxztBe8EsUie3RGsz2ZWT0gnV4Unnu/Qya3f2YF8wioGWYXdl0q3zm00gNgQ==}
 
-  '@sandbox-workers/core@0.2.2':
-    resolution: {integrity: sha512-wjvdfZ0ku9KfpCvbeyBJT+P2V8L6U6GJSPnD0CG9fXifl6dMhnvhFWwJfBy5hjJpmdUnS2ZuHuY3qTSPScUHqA==}
+  '@sandbox-workers/core@0.2.3':
+    resolution: {integrity: sha512-64ErGIQakoKyD+wV1vsaWAWVUX+LZWXZwUhF4P9485dbnrK+jUhvftyal0mSF9/FI+tx1giw+SVuxeOrXNSsYw==}
 
-  '@sandbox-workers/javascript@0.2.2':
-    resolution: {integrity: sha512-W03EKlhQOuD0t4dG7mRzm2YMdEe+QOpTKX1iczziArNlGT37FnjER17VDyujFxDU0V4R+7tc9J9rcKSbCdnzjw==}
+  '@sandbox-workers/javascript@0.2.3':
+    resolution: {integrity: sha512-+AEO1WopWxuLVNrg/s9lriMUdV1FpdrGfs9aXoMb+rL2qQ1+GC8qYbMJkDk4f8AZxbLAG1L3INOPB+JTM3GphA==}
     engines: {node: '>=22.12'}
 
-  '@sandbox-workers/perl@0.2.2':
-    resolution: {integrity: sha512-DHdsKnCc18EECSFvtM98H+WWOdgUzhokKEMjK4rH8uuYQMeGyWwVYj9qGy3U7gc+xFaIaJFuL/kA5k2Q4SqXbA==}
+  '@sandbox-workers/perl@0.2.3':
+    resolution: {integrity: sha512-2nAAfC1E0EtS/QXnmQlgIv4cbxKsPRK75pxZo7Xl8S3L0uRF8xxE+ApJyKAJShQchOpc/3eOJKNzCCshwlNyZA==}
     engines: {node: '>=22.12'}
 
-  '@sandbox-workers/python@0.2.2':
-    resolution: {integrity: sha512-BJ/f7YCppN4oqpYC4vLXwiC+ZlBxShDUfHZgNukwqBzC9jsRl93Crrz2nMxeM/XgdA3G5IqjUNS+2lXSdY3xaw==}
+  '@sandbox-workers/php@0.2.3':
+    resolution: {integrity: sha512-EdLpm4MN0YV3EF/nsw1o003u7dR0GfoNav730NOjHpmlu5BYN2veT72OavsL9zlGXzq1hfgEm+5b+RfQdpPBdA==}
+    engines: {node: '>=22.12'}
+
+  '@sandbox-workers/python@0.2.3':
+    resolution: {integrity: sha512-T8Ls19ag2s6g+gtEGqSatdkJCWx4IELnIoL5dz8brQInfa2QrBI3+Cc+CxPvC6kpejNwFABQx1u66s0EEIcOow==}
+    engines: {node: '>=22.12'}
+
+  '@sandbox-workers/ruby@0.2.3':
+    resolution: {integrity: sha512-QfoOCEwwBYj245qFbP0AaWGnu6wLbKTMinGUORn89ePSAxwfmG+sprMNrIUkm8IKu+4yiZCOAB44v18K2h3Y5g==}
     engines: {node: '>=22.12'}
 
   '@sindresorhus/is@7.2.0':
@@ -1905,21 +1919,25 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sandbox-engines/core@0.2.2':
+  '@sandbox-engines/core@0.2.3':
     dependencies:
       '@bjorn3/browser_wasi_shim': 0.4.2
       fflate: 0.8.4
 
-  '@sandbox-workers/core@0.2.2':
+  '@sandbox-workers/core@0.2.3':
     dependencies:
       '@bjorn3/browser_wasi_shim': 0.4.2
-      '@sandbox-engines/core': 0.2.2
+      '@sandbox-engines/core': 0.2.3
 
-  '@sandbox-workers/javascript@0.2.2': {}
+  '@sandbox-workers/javascript@0.2.3': {}
 
-  '@sandbox-workers/perl@0.2.2': {}
+  '@sandbox-workers/perl@0.2.3': {}
 
-  '@sandbox-workers/python@0.2.2': {}
+  '@sandbox-workers/php@0.2.3': {}
+
+  '@sandbox-workers/python@0.2.3': {}
+
+  '@sandbox-workers/ruby@0.2.3': {}
 
   '@sindresorhus/is@7.2.0': {}
 

@@ -5,3 +5,12 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+# Verified against the v0.2.3 release archives.
+minimumReleaseAgeExclude:
+  - '@sandbox-engines/core@0.2.3'
+  - '@sandbox-workers/core@0.2.3'
+  - '@sandbox-workers/javascript@0.2.3'
+  - '@sandbox-workers/python@0.2.3'
+  - '@sandbox-workers/perl@0.2.3'
+  - '@sandbox-workers/ruby@0.2.3'
+  - '@sandbox-workers/php@0.2.3'

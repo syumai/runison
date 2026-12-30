@@ -11,7 +11,7 @@
     "dev": "pnpm cf:dev",
     "check": "tsc -p tsconfig.client.json && tsc -p tsconfig.worker.json",
     "test": "node --test tests/*.test.mjs",
-    "cf:dev": "sh scripts/stateful-runtimes.sh && wrangler dev -c wrangler.toml -c sandbox/wrangler.javascript.jsonc -c sandbox/wrangler.python.jsonc -c sandbox/wrangler.ruby.jsonc -c sandbox/wrangler.perl.jsonc -c sandbox/wrangler.php.jsonc",
+    "cf:dev": "wrangler dev -c wrangler.toml -c sandbox/wrangler.javascript.jsonc -c sandbox/wrangler.python.jsonc -c sandbox/wrangler.ruby.jsonc -c sandbox/wrangler.perl.jsonc -c sandbox/wrangler.php.jsonc",
     "cf:deploy": "pnpm build && pnpm --dir deploy exec cf deploy",
     "sandbox:deploy": "pnpm --dir sandbox run deploy",
     "sandbox:dry-run": "pnpm --dir sandbox run dry-run"
@@ -48,7 +48,7 @@
     "@replit/codemirror-indentation-markers": "^6.5.3",
     "@replit/codemirror-minimap": "^0.5.2",
     "@replit/codemirror-vim": "^6.4.0",
-    "@sandbox-workers/core": "0.2.2",
+    "@sandbox-workers/core": "0.2.3",
     "devicon": "^2.18.0",
     "hono": "^5.0.6",
     "lib0": "^0.2.121",

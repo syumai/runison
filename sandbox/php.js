@@ -1,4 +1,4 @@
-import Worker from "./.runtime/php/worker.js";
+import Worker from "@sandbox-workers/php";
 import { serverWorker } from "./server.js";
-export { Interpreter } from "./.runtime/php/worker.js";
+export { Interpreter } from "@sandbox-workers/php";
 export default serverWorker(Worker, true);

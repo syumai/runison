@@ -25,4 +25,3 @@ tmp/
 # Wrangler
 .wrangler/
 /deploy/.cloudflare/
-/sandbox/.runtime/
