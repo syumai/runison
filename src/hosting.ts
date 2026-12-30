@@ -6,7 +6,7 @@ import { limited } from "./limited.ts";
 import preview, { previewOrigin, validServerId } from "./preview.ts";
 
 export function hosting(app: Hono<{ Bindings: Env }>) {
-  // Wrangler runs both origins in one local development process.
+  // The local development server handles both origins.
   // Never expose the preview handler on a production editor hostname.
   app.all("/s/*", (c) =>
     c.env.ENVIRONMENT === "development"

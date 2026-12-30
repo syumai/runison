@@ -22,7 +22,6 @@ build/
 # Temp files
 tmp/
 
-# Wrangler
-.wrangler/
-/deploy/.cloudflare/
-/deploy/preview/.cloudflare/
+# Local Cloudflare state and build output
+.cloudflare/
+/public/typescript/

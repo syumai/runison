@@ -13,7 +13,7 @@ function previewPolicy(local: boolean, id: string) {
   const scope = previewOrigin(local) + "/s/" + id + "/";
   const editors = local
     ? "http://localhost:8787"
-    : "https://runison.syumai.app https://jssync.syumai.dev";
+    : "https://runison.syumai.app";
   return [
     "sandbox allow-scripts allow-forms",
     "default-src 'none'",
@@ -40,7 +40,7 @@ preview.all("/s/:id/*", async (c) => {
   const url = new URL(c.req.url);
   const id = c.req.param("id");
   const local = c.env.ENVIRONMENT === "development";
-  // Wrangler normalizes both loopback names to localhost.
+  // The local server can normalize both loopback names to localhost.
   if (local) url.host = "127.0.0.1:8787";
   if (
     !validServerId.test(id) ||

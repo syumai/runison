@@ -38,10 +38,10 @@ npm run dev
 ### Cloudflare Workers (Current)
 ```bash
 # Test locally first
-npm run wrangler:dev
+pnpm dev
 
 # Deploy when ready
-npm run wrangler:deploy
+pnpm cf:deploy
 ```
 
 ## No Linting/Formatting Tools
@@ -65,5 +65,5 @@ Standard git practices:
 ## Environment Testing
 Test in both development and production-like environments:
 - Local development server
-- Wrangler dev environment  
+- Vite dev environment
 - Deployed Cloudflare Workers

@@ -12,7 +12,7 @@ import {
   runCode,
   SandboxError,
 } from "@sandbox-workers/core";
-import { JSSyncDurableObject, RunisonRoom, room, type Env } from "./room.ts";
+import { RoomKey, RunisonRoom, room, type Env } from "./room.ts";
 import { languages, isLanguage, validRoomId } from "../shared/languages.ts";
 import type { RunResponse } from "../shared/run-types.ts";
 
@@ -214,4 +214,5 @@ app.onError((error, c) => {
 });
 
 export default app;
-export { JSSyncDurableObject, RunisonRoom };
+// Retain the deployed class identity for links created before the SQLite migration.
+export { RoomKey as JSSyncDurableObject, RunisonRoom };

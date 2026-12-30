@@ -17,7 +17,7 @@ export type Env = Record<(typeof languages)[Language]["binding"], Fetcher> & {
 
 // Keep the original namespace solely for deterministic ID derivation.
 // Cloudflare lists historical object IDs but not their original room names.
-export class JSSyncDurableObject {
+export class RoomKey {
   async fetch(): Promise<Response> {
     return new Response(null, { status: 410 });
   }

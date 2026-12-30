@@ -10,7 +10,7 @@ if (wasm.version !== version)
 const base = new URL(
   import.meta.resolve("@typescript/typescript-wasip1-wasm/lib/tsc.wasm"),
 );
-const dir = `dist/typescript/${version}`;
+const dir = `public/typescript/${version}`;
 mkdirSync(dir, { recursive: true });
 writeFileSync(
   dir + "/compiler.bin",

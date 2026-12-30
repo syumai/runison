@@ -18,7 +18,7 @@
 - **Package Manager**: pnpm
 - **Build System**: Webpack with ts-loader, babel-loader
 - **TypeScript**: Strict mode, separate worker/client configurations
-- **Deployment**: Cloudflare Workers with Wrangler
+- **Deployment**: Cloudflare Workers with the Cloudflare Vite plugin
 
 ## Key Dependencies
 
@@ -33,8 +33,8 @@
 
 ### Development
 - `@cloudflare/workers-types`: TypeScript types for Workers
-- `wrangler`: Cloudflare Workers CLI
-- `webpack`: Module bundler
+- `cf`: Cloudflare Workers CLI
+- `vite`: Module bundler
 - `typescript`: TypeScript compiler
 - Various loaders and build tools
 

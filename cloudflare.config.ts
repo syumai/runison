@@ -1,14 +1,15 @@
 import { bindings, defineConfig, exports } from "cf/config";
+import { gatewayName } from "./workers.ts";
 
 export default defineConfig({
   worker: {
-    name: "jssync",
+    name: gatewayName,
     compatibilityDate: "2026-12-17",
     compatibilityFlags: ["nodejs_compat"],
-    entrypoint: "../src/worker.ts",
+    entrypoint: "./src/worker.ts",
     workersDev: false,
     previewUrls: false,
-    domains: ["jssync.syumai.dev", "runison.syumai.app"],
+    domains: ["runison.syumai.app"],
     env: {
       ENVIRONMENT: bindings.text("production"),
       JAVASCRIPT: bindings.worker({
@@ -27,15 +28,15 @@ export default defineConfig({
         worker: "runison-sandbox-php",
       }),
       SERVERS: bindings.durableObject({
-        worker: "jssync",
+        worker: gatewayName,
         exportName: "HttpSession",
       }),
       ROOMS: bindings.durableObject({
-        worker: "jssync",
+        worker: gatewayName,
         exportName: "RunisonRoom",
       }),
       ROOM_IDS: bindings.durableObject({
-        worker: "jssync",
+        worker: gatewayName,
         exportName: "JSSyncDurableObject",
       }),
       ASSETS: bindings.assets(),

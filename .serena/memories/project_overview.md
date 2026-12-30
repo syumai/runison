@@ -21,7 +21,7 @@ The project has fully migrated to Cloudflare Workers with Durable Objects for im
 - **Framework**: Hono for HTTP routing and middleware
 - **Collaboration**: Yjs-based CRDT for conflict-free editing using y-durableobjects
 - **Frontend**: TypeScript with CodeMirror editor
-- **Deployment**: Wrangler-based deployment to Cloudflare
+- **Deployment**: Cloudflare CLI with Vite
 
 ## URL Patterns
 - `/` - Home page

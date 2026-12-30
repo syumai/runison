@@ -7,7 +7,6 @@ import preview from "../src/preview.ts";
 const origin = "https://runison-preview.syumai.workers.dev";
 const editors = [
   "https://runison.syumai.app",
-  "https://jssync.syumai.dev",
   "https://runison-preview.syumai.app",
 ];
 test("Only the dedicated workers.dev Worker can serve a production preview", async () => {

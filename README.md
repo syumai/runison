@@ -88,7 +88,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://localhost:8787. Wrangler builds the React app with Vite, watches the sources, and runs the Hono gateway and five private runtime Workers locally. For a production frontend build, run `pnpm build`.
+Open http://localhost:8787. The Cloudflare Vite plugin watches the React app, gateway and runtime Workers. For a production build of all seven Workers and the editor, run `pnpm build`.
 
 Run these checks in a second terminal with the local server running.
 
@@ -100,7 +100,7 @@ pnpm test
 
 ## Rooms
 
-- **New room** assigns a random ID and stores the selected language in the room's Durable Object. **Join room** accepts a link or an ID up to 20 characters. As in jssync, a previously unused custom ID opens a JavaScript room.
+- **New room** assigns a random ID and stores the selected language in the room's Durable Object. **Join room** accepts a link or an ID up to 20 characters. A previously unused custom ID opens a JavaScript room.
 - CodeMirror 6 synchronizes edits and cursors through Yjs over WebSockets. Open the profile button in the header to set your display name, tab width and Vim mode for all rooms in this browser. Collaborators see your name beside your cursor for about five seconds after each movement.
 - In Vim normal mode, use `u` to undo and Ctrl+R to redo your own edits. Vim and regular editing share the same local history.
 - In multiple-file rooms, use `gt` and `gT` to cycle through open tabs. `3gt` selects the third tab and `2gT` moves back two tabs. Use `:e lib/example.js` to open an existing file and `:q` to close a local tab without deleting the shared file.
@@ -249,23 +249,22 @@ Runison loads the TypeScript 7 WebAssembly compiler in a dedicated browser worke
 - The editor uses strict checking, ES2022 libraries, console methods and process.env. Top-level await is supported. The React and Hono starters include limited local declarations for the APIs shown. The editor does not download npm type declarations or the full DOM library. Other imports may run with type diagnostics.
 - Yjs shares the original TypeScript. Run compiles the current snapshot for the SpiderMonkey sandbox or the browser Preview. Copy run preserves the TypeScript source. The execution API expects emitted JavaScript for TypeScript rooms.
 
-Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same version. The build packages the compressed compiler, type declarations and notices in `dist/typescript/`. The official Wasm API is experimental.
+Keep `typescript` and `@typescript/typescript-wasip1-wasm` pinned to the same version. The build packages the compressed compiler, type declarations and notices in `public/typescript/`. The official Wasm API is experimental.
 
 ## Deployment
 
-Deploy all five runtimes with their SQLite Interpreter bindings before the gateway. The gateway owns the SQLite `HttpSession` class. A separate Worker in `deploy/preview` binds to that class and serves only `/s/<id>/…` on workers.dev. Keep untrusted HTTP responses off the editor site. For a different Cloudflare account, update the workers.dev URL and allowed editor origins in `src/preview.ts` to match the deployment configurations.
+Vite builds the gateway from `cloudflare.config.ts` and the six auxiliary Workers from `workers.ts` into `.cloudflare/output/v1/`. The Cloudflare CLI deploys individual Workers from that build. Use a Workers Paid account, configure the gateway domain and update the preview origin and allowed editor origin in `src/preview.ts`.
 
-Use a Cloudflare account with Workers Paid and configure the gateway domains in deploy/cloudflare.config.ts for your account. The [private runtime Workers](sandbox/README.md) must exist before deploying the gateway.
+On a new account deploy the five [private runtime Workers](sandbox/README.md) before the application. Subsequent releases only require a sandbox deployment when those Workers change. The app command deploys the gateway first so the separate preview Worker can bind to its SQLite `HttpSession` class.
 
 ```sh
 pnpm sandbox:dry-run
-pnpm build && pnpm --dir deploy exec cf deploy --dry-run
-pnpm cf:deploy:preview --dry-run
+pnpm cf:deploy --dry-run
 pnpm sandbox:deploy
 pnpm cf:deploy
 ```
 
-On a new account, create the namespace first with `pnpm build && pnpm --dir deploy exec cf deploy` after the private runtimes are available. For subsequent releases, `pnpm cf:deploy` deploys the preview Worker first and then the gateway. The root wrangler.toml is for local development. Both domains use Worker `jssync` and SQLite class `RunisonRoom` with y-durableobjects v2. Keep the empty `JSSyncDurableObject` namespace bound as `ROOM_IDS`. Its idFromName maps existing links to the same keys used for the SQLite import. Removing or renaming it breaks links. No room data is read from or written to the legacy namespace. Do not roll back to the KV-backed Worker after migration.
+Room content lives in the SQLite `RunisonRoom` namespace. Keep the original `ROOM_IDS` namespace bound even though it stores no code. Its `idFromName` derives the keys used to look up existing rooms. Preserve both namespace IDs during infrastructure changes. The old editor hostname forwards paths and query strings through a Cloudflare Single Redirect outside the app.
 
 ## Source layout
 

@@ -2,18 +2,11 @@
   "name": "runison-sandbox-runtimes",
   "private": true,
   "type": "module",
-  "scripts": {
-    "deploy": "wrangler deploy -c wrangler.javascript.jsonc && wrangler deploy -c wrangler.python.jsonc && wrangler deploy -c wrangler.ruby.jsonc && wrangler deploy -c wrangler.perl.jsonc && wrangler deploy -c wrangler.php.jsonc",
-    "dry-run": "wrangler deploy -c wrangler.javascript.jsonc --dry-run --outdir dist/javascript && wrangler deploy -c wrangler.python.jsonc --dry-run --outdir dist/python && wrangler deploy -c wrangler.ruby.jsonc --dry-run --outdir dist/ruby && wrangler deploy -c wrangler.perl.jsonc --dry-run --outdir dist/perl && wrangler deploy -c wrangler.php.jsonc --dry-run --outdir dist/php"
-  },
   "dependencies": {
     "@sandbox-workers/javascript": "0.2.3",
     "@sandbox-workers/perl": "0.2.3",
     "@sandbox-workers/php": "0.2.3",
     "@sandbox-workers/python": "0.2.3",
     "@sandbox-workers/ruby": "0.2.3"
-  },
-  "devDependencies": {
-    "wrangler": "^4.177.0"
   }
 }

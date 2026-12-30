@@ -10,9 +10,9 @@ gpsync/
 │   └── templates.ts           # HTML templates
 ├── web/                       # Frontend TypeScript
 │   └── room.ts               # Client-side room functionality
-├── public/                   # Static assets and webpack output
-├── webpack.config.js         # Frontend build configuration
-├── wrangler.toml            # Cloudflare Workers config
+├── public/                   # Static assets and Vite assets
+├── vite.config.ts         # Frontend build configuration
+├── cloudflare.config.ts            # Cloudflare Workers config
 ├── tsconfig.json            # Server TypeScript config
 ├── tsconfig.client.json     # Client TypeScript config
 ├── tsconfig.worker.json     # Worker TypeScript config
@@ -62,7 +62,7 @@ gpsync/
 - **Features**: Format, run, share functionality
 
 ## Configuration Files
-- **wrangler.toml**: Cloudflare Workers deployment config
+- **cloudflare.config.ts**: Cloudflare Workers deployment config
 - **tsconfig.*.json**: TypeScript configurations for different targets
-- **webpack.config.js**: Frontend build pipeline
+- **vite.config.ts**: Frontend build pipeline
 - **package.json**: Dependencies and scripts
